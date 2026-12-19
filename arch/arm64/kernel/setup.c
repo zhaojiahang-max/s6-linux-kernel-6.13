@@ -167,10 +167,93 @@ static void __init smp_build_mpidr_hash(void)
 		pr_warn("Large number of MPIDR hash buckets detected\n");
 }
 
+
+#include <linux/libfdt.h>
+
+extern const u8 s6_builtin_dtb_start[];
+extern const u8 s6_builtin_dtb_end[];
+/* Must NOT be __initdata: unflatten_device_tree() keeps pointers into this buffer. */
+static u8 s6_fdt_buf[160 * 1024] __aligned(8);
+
+static void * __init s6_override_fdt(const void *abl_fdt)
+{
+	int chosen_src, chosen_dst, node, mem_dst, len;
+	const void *prop;
+	static const char * const chosen_props[] = {
+		"bootargs",
+		"linux,initrd-start",
+		"linux,initrd-end",
+		"kaslr-seed",
+		"rng-seed",
+	};
+	size_t i;
+
+	if (fdt_check_header(s6_builtin_dtb_start) != 0)
+		return NULL;
+	if (fdt_open_into(s6_builtin_dtb_start, s6_fdt_buf, sizeof(s6_fdt_buf)) != 0)
+		return NULL;
+
+	if (abl_fdt && fdt_check_header(abl_fdt) == 0) {
+		chosen_src = fdt_path_offset(abl_fdt, "/chosen");
+		chosen_dst = fdt_path_offset(s6_fdt_buf, "/chosen");
+		if (chosen_dst < 0)
+			chosen_dst = fdt_add_subnode(s6_fdt_buf, 0, "chosen");
+
+		if (chosen_src >= 0 && chosen_dst >= 0) {
+			for (i = 0; i < ARRAY_SIZE(chosen_props); i++) {
+				prop = fdt_getprop(abl_fdt, chosen_src, chosen_props[i], &len);
+				if (prop && len > 0)
+					fdt_setprop(s6_fdt_buf, chosen_dst, chosen_props[i], prop, len);
+			}
+
+		{
+			static char s6_bootargs[2048];
+			prop = fdt_getprop(s6_fdt_buf, chosen_dst, "bootargs", &len);
+			if (prop && len > 0 && len < 1900) {
+				memcpy(s6_bootargs, prop, len);
+				s6_bootargs[len] = 0;
+				strcpy(s6_bootargs + strlen(s6_bootargs), " drm.debug=0x2");
+				fdt_setprop_string(s6_fdt_buf, chosen_dst, "bootargs", s6_bootargs);
+			}
+		}
+		}
+
+		/* Preserve exact DRAM map populated by ABL (/memory*) */
+		fdt_for_each_subnode(node, abl_fdt, 0) {
+			const char *dtype = fdt_getprop(abl_fdt, node, "device_type", &len);
+			const char *nname;
+			if (!dtype || strcmp(dtype, "memory") != 0)
+				continue;
+			prop = fdt_getprop(abl_fdt, node, "reg", &len);
+			if (!prop || len <= 0)
+				continue;
+			nname = fdt_get_name(abl_fdt, node, NULL);
+			if (!nname)
+				continue;
+			mem_dst = fdt_subnode_offset(s6_fdt_buf, 0, nname);
+			if (mem_dst < 0)
+				mem_dst = fdt_add_subnode(s6_fdt_buf, 0, nname);
+			if (mem_dst >= 0) {
+				fdt_setprop_string(s6_fdt_buf, mem_dst, "device_type", "memory");
+				fdt_setprop(s6_fdt_buf, mem_dst, "reg", prop, len);
+			}
+		}
+	}
+
+	fdt_pack(s6_fdt_buf);
+	return s6_fdt_buf;
+}
+
 static void __init setup_machine_fdt(phys_addr_t dt_phys)
 {
 	int size;
 	void *dt_virt = fixmap_remap_fdt(dt_phys, &size, PAGE_KERNEL);
+	{
+		void *s6_dt = s6_override_fdt(dt_virt);
+		if (s6_dt)
+			dt_virt = s6_dt;
+	}
+
 	const char *name;
 
 	if (dt_virt)

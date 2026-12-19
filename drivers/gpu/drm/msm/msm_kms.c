@@ -6,6 +6,7 @@
  */
 
 #include <linux/aperture.h>
+#include <linux/of_address.h>
 #include <linux/kthread.h>
 #include <linux/sched/mm.h>
 #include <uapi/linux/sched/types.h>
@@ -168,6 +169,7 @@ struct msm_gem_address_space *msm_kms_init_aspace(struct drm_device *dev)
 {
 	struct msm_gem_address_space *aspace;
 	struct msm_mmu *mmu;
+	u64 aspace_size = 0x100000000ULL - 0x1000;
 	struct device *mdp_dev = dev->dev;
 	struct device *mdss_dev = mdp_dev->parent;
 	struct device *iommu_dev;
@@ -190,8 +192,16 @@ struct msm_gem_address_space *msm_kms_init_aspace(struct drm_device *dev)
 		return NULL;
 	}
 
-	aspace = msm_gem_address_space_create(mmu, "mdp_kms",
-		0x1000, 0x100000000 - 0x1000);
+	{
+		struct device_node *fb = of_find_compatible_node(NULL, NULL, "simple-framebuffer");
+		if (fb) {
+			struct resource r;
+			if (!of_address_to_resource(fb, 0, &r) && r.start > 0x1000)
+				aspace_size = min_t(u64, aspace_size, (u64)r.start - 0x1000);
+			of_node_put(fb);
+		}
+	}
+	aspace = msm_gem_address_space_create(mmu, "mdp_kms", 0x1000, aspace_size);
 	if (IS_ERR(aspace)) {
 		dev_err(mdp_dev, "aspace create, error %pe\n", aspace);
 		mmu->funcs->destroy(mmu);

@@ -266,10 +266,29 @@ static const struct of_device_id qcom_smmu_client_of_match[] __maybe_unused = {
 	{ }
 };
 
+/* ACTLR settings for sm7150-mdss (from the mainline patch by Jens Reidel) */
+#define QCOM_SMMU_ACTLR_CPRE			BIT(1)
+#define QCOM_SMMU_ACTLR_CMTLB			BIT(0)
+#define QCOM_SMMU_ACTLR_PREFETCH_SHALLOW	BIT(8)
+
+static const struct of_device_id qcom_smmu_actlr_client_of_match[] = {
+	{ .compatible = "qcom,sm7150-mdss",
+	  .data = (const void *)(QCOM_SMMU_ACTLR_PREFETCH_SHALLOW |
+				 QCOM_SMMU_ACTLR_CPRE | QCOM_SMMU_ACTLR_CMTLB) },
+	{ }
+};
+
 static int qcom_smmu_init_context(struct arm_smmu_domain *smmu_domain,
 		struct io_pgtable_cfg *pgtbl_cfg, struct device *dev)
 {
+	const struct of_device_id *match;
+
 	smmu_domain->cfg.flush_walk_prefer_tlbiasid = true;
+
+	match = of_match_device(qcom_smmu_actlr_client_of_match, dev);
+	if (match)
+		arm_smmu_cb_write(smmu_domain->smmu, smmu_domain->cfg.cbndx,
+				  ARM_SMMU_CB_ACTLR, (unsigned long)match->data);
 
 	return 0;
 }

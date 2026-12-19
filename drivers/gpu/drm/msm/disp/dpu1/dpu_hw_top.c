@@ -65,6 +65,7 @@ static void dpu_hw_setup_split_pipe(struct dpu_hw_mdp *mdp,
 	DPU_REG_WRITE(c, SPLIT_DISPLAY_LOWER_PIPE_CTRL, lower_pipe);
 	DPU_REG_WRITE(c, SPLIT_DISPLAY_UPPER_PIPE_CTRL, upper_pipe);
 	DPU_REG_WRITE(c, SPLIT_DISPLAY_EN, cfg->en & 0x1);
+	pr_info("h130diag: split_cfg en=%d mode=%d intf=%d flushen=%d rd: LO=0x%x UP=0x%x EN=0x%x SPARE=0x%x\n", cfg->en, cfg->mode, cfg->intf, cfg->split_flush_en, DPU_REG_READ(c, SPLIT_DISPLAY_LOWER_PIPE_CTRL), DPU_REG_READ(c, SPLIT_DISPLAY_UPPER_PIPE_CTRL), DPU_REG_READ(c, SPLIT_DISPLAY_EN), DPU_REG_READ(c, SSPP_SPARE));
 }
 
 static bool dpu_hw_setup_clk_force_ctrl(struct dpu_hw_mdp *mdp,

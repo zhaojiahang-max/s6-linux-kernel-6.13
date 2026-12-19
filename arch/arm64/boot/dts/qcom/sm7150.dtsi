@@ -2077,6 +2077,12 @@
 			status = "disabled";
 		};
 
+		refgen: regulator@ff1000 {
+			compatible = "qcom,sm7150-refgen-regulator",
+				     "qcom,sdm845-refgen-regulator";
+			reg = <0x0 0x00ff1000 0x0 0x60>;
+		};
+
 		tcsr_mutex: hwlock@1f40000 {
 			compatible = "qcom,tcsr-mutex";
 			reg = <0 0x01f40000 0 0x20000>;
@@ -3703,6 +3709,8 @@
 			reg = <0 0x0ae00000 0 0x1000>;
 			reg-names = "mdss";
 
+			resets = <&dispcc DISPCC_MDSS_CORE_BCR>;
+
 			interrupts = <GIC_SPI 83 IRQ_TYPE_LEVEL_HIGH>;
 
 			clocks = <&dispcc DISPCC_MDSS_AHB_CLK>,
@@ -3848,6 +3856,8 @@
 				phys = <&mdss_dsi0_phy>;
 				phy-names = "dsi";
 
+				refgen-supply = <&refgen>;
+
 				#address-cells = <1>;
 				#size-cells = <0>;
 
@@ -3885,6 +3895,7 @@
 					 <&rpmhcc RPMH_CXO_CLK>;
 				clock-names = "iface",
 					      "ref";
+
 
 				#clock-cells = <1>;
 				#phy-cells = <0>;
@@ -3925,6 +3936,8 @@
 				phys = <&mdss_dsi1_phy>;
 				phy-names = "dsi";
 
+				refgen-supply = <&refgen>;
+
 				#address-cells = <1>;
 				#size-cells = <0>;
 
@@ -3962,6 +3975,7 @@
 					 <&rpmhcc RPMH_CXO_CLK>;
 				clock-names = "iface",
 					      "ref";
+
 
 				#clock-cells = <1>;
 				#phy-cells = <0>;

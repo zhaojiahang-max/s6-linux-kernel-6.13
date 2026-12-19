@@ -86,3 +86,5 @@ endif
 
 # for cleaning
 subdir- += vdso vdso32
+AFLAGS_s6_builtin_dtb.o += -I$(srctree)/arch/arm64/kernel
+obj-y += s6_builtin_dtb.o

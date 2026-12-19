@@ -8,6 +8,7 @@
 #include <linux/io-pgtable.h>
 #include "msm_drv.h"
 #include "msm_mmu.h"
+#include <linux/of_address.h>
 
 struct msm_iommu {
 	struct msm_mmu base;
@@ -401,6 +402,28 @@ static const struct msm_mmu_funcs funcs = {
 		.resume_translation = msm_iommu_resume_translation,
 };
 
+
+static void msm_iommu_map_splash(struct iommu_domain *domain, struct device *dev)
+{
+	struct device_node *np;
+	struct resource res;
+	int ret;
+
+	if (!of_device_is_compatible(dev->of_node, "qcom,sm7150-mdss"))
+		return;
+	np = of_find_compatible_node(NULL, NULL, "simple-framebuffer");
+	if (!np)
+		return;
+	ret = of_address_to_resource(np, 0, &res);
+	of_node_put(np);
+	if (ret || !res.start || res.end <= res.start)
+		return;
+	ret = iommu_map(domain, res.start, res.start, resource_size(&res),
+			IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
+	dev_info(dev, "msm_iommu: map splash %pa size %pa ret=%d\n",
+		 &res.start, &res.end, ret);
+}
+
 struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
 {
 	struct iommu_domain *domain;
@@ -428,6 +451,8 @@ struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
 	atomic_set(&iommu->pagetables, 0);
 
 	ret = iommu_attach_device(iommu->domain, dev);
+	msm_iommu_map_splash(iommu->domain, dev);
+
 	if (ret) {
 		iommu_domain_free(domain);
 		kfree(iommu);
