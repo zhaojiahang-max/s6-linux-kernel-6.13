@@ -1171,6 +1171,10 @@ static void qcom_glink_handle_signals(struct qcom_glink *glink,
 
 void qcom_glink_native_rx(struct qcom_glink *glink)
 {
+	static int h130rx_cnt;
+	if (h130rx_cnt < 40) {
+		h130rx_cnt++;
+	}
 	struct glink_msg msg;
 	unsigned int param1;
 	unsigned int param2;

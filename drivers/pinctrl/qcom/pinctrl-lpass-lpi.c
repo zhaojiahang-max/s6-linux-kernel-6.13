@@ -469,8 +469,12 @@ int lpi_pinctrl_probe(struct platform_device *pdev)
 		return ret;
 
 	ret = clk_bulk_prepare_enable(MAX_LPI_NUM_CLKS, pctrl->clks);
-	if (ret)
+	if (ret) {
+		/* h130: clock vote can time out while ADSP is still booting: retry later */
+		if (ret == -ETIMEDOUT)
+			return -EPROBE_DEFER;
 		return dev_err_probe(dev, ret, "Can't enable clocks\n");
+	}
 
 	pctrl->desc.pctlops = &lpi_gpio_pinctrl_ops;
 	pctrl->desc.pmxops = &lpi_gpio_pinmux_ops;

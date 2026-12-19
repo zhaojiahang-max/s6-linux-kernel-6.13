@@ -205,17 +205,6 @@ static void * __init s6_override_fdt(const void *abl_fdt)
 				if (prop && len > 0)
 					fdt_setprop(s6_fdt_buf, chosen_dst, chosen_props[i], prop, len);
 			}
-
-		{
-			static char s6_bootargs[2048];
-			prop = fdt_getprop(s6_fdt_buf, chosen_dst, "bootargs", &len);
-			if (prop && len > 0 && len < 1900) {
-				memcpy(s6_bootargs, prop, len);
-				s6_bootargs[len] = 0;
-				strcpy(s6_bootargs + strlen(s6_bootargs), " drm.debug=0x2");
-				fdt_setprop_string(s6_fdt_buf, chosen_dst, "bootargs", s6_bootargs);
-			}
-		}
 		}
 
 		/* Preserve exact DRAM map populated by ABL (/memory*) */

@@ -451,13 +451,13 @@ struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
 	atomic_set(&iommu->pagetables, 0);
 
 	ret = iommu_attach_device(iommu->domain, dev);
-	msm_iommu_map_splash(iommu->domain, dev);
-
 	if (ret) {
 		iommu_domain_free(domain);
 		kfree(iommu);
 		return ERR_PTR(ret);
 	}
+
+	msm_iommu_map_splash(iommu->domain, dev);
 
 	return &iommu->base;
 }

@@ -238,11 +238,6 @@ static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
 	DPU_REG_WRITE(c, INTF_FRAME_LINE_COUNT_EN, 0x3);
 	DPU_REG_WRITE(c, INTF_CONFIG, intf_cfg);
 	DPU_REG_WRITE(c, INTF_PANEL_FORMAT, panel_format);
-	pr_info("h130diag: intf%u fourcc=%p4cc bpc g=%u b=%u r=%u panel_format=0x%x active=%ux%u htotal=%u vtotal=%u hpw=%u hbp=%u hfp=%u vpw=%u vbp=%u vfp=%u intf_cfg=0x%x\n",
-		intf->idx, &fmt->pixel_format, fmt->bpc_g_y, fmt->bpc_b_cb, fmt->bpc_r_cr, panel_format,
-		p->width, p->height, hsync_period, vsync_period,
-		p->hsync_pulse_width, p->h_back_porch, p->h_front_porch,
-		p->vsync_pulse_width, p->v_back_porch, p->v_front_porch, intf_cfg);
 	if (intf->cap->features & BIT(DPU_DATA_HCTL_EN)) {
 		/*
 		 * DATA_HCTL_EN controls data timing which can be different from

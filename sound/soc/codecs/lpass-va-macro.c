@@ -1657,6 +1657,10 @@ err_dcodec:
 err:
 	lpass_macro_pds_exit(va->pds);
 
+	/* h130: clock vote may time out while ADSP is still booting: retry later */
+	if (ret == -ETIMEDOUT)
+		return -EPROBE_DEFER;
+
 	return ret;
 }
 

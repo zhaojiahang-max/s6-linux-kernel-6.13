@@ -1798,33 +1798,28 @@ static int ath10k_snoc_probe(struct platform_device *pdev)
 	if (ret)
 		goto err_free_irq;
 
-	pr_info("h130diag: snoc probe before msa\n");
 	ret = ath10k_setup_msa_resources(ar, msa_size);
 	if (ret) {
 		ath10k_warn(ar, "failed to setup msa resources: %d\n", ret);
 		goto err_free_irq;
 	}
 
-	pr_info("h130diag: snoc probe msa done ret=%d\n", ret);
 	ret = ath10k_fw_init(ar);
 	if (ret) {
 		ath10k_err(ar, "failed to initialize firmware: %d\n", ret);
 		goto err_free_irq;
 	}
 
-	pr_info("h130diag: snoc probe fw_init ret=%d\n", ret);
 	ret = ath10k_qmi_init(ar, msa_size);
 	if (ret) {
 		ath10k_warn(ar, "failed to register wlfw qmi client: %d\n", ret);
 		goto err_fw_deinit;
 	}
 
-	pr_info("h130diag: snoc probe qmi_init ret=%d\n", ret);
 	ret = ath10k_modem_init(ar);
 	if (ret)
 		goto err_qmi_deinit;
 
-	pr_info("h130diag: snoc probe modem_init ret=%d\n", ret);
 	ath10k_dbg(ar, ATH10K_DBG_SNOC, "snoc probe\n");
 
 	return 0;

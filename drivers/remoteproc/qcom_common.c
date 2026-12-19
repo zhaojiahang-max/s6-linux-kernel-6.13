@@ -12,6 +12,7 @@
 #include <linux/module.h>
 #include <linux/notifier.h>
 #include <linux/remoteproc.h>
+#include <linux/printk.h>
 #include <linux/remoteproc/qcom_rproc.h>
 #include <linux/auxiliary_bus.h>
 #include <linux/rpmsg/qcom_glink.h>

@@ -85,7 +85,7 @@ static void drm_mode_to_intf_timing_params(
 	timing->hsync_polarity = (mode->flags & DRM_MODE_FLAG_NHSYNC) ? 1 : 0;
 	timing->vsync_polarity = (mode->flags & DRM_MODE_FLAG_NVSYNC) ? 1 : 0;
 	timing->border_clr = 0;
-	timing->underflow_clr = 0xff;
+	timing->underflow_clr = 0x00ff0000;
 	timing->hsync_skew = mode->hskew;
 
 	/* DSI controller cannot handle active-low sync signals. */
@@ -659,8 +659,6 @@ static void dpu_encoder_phys_vid_handle_post_kickoff(
 		spin_lock_irqsave(phys_enc->enc_spinlock, lock_flags);
 		phys_enc->hw_intf->ops.enable_timing(phys_enc->hw_intf, 1);
 		spin_unlock_irqrestore(phys_enc->enc_spinlock, lock_flags);
-		/* h130 test: re-apply split config after timing enable */
-		dpu_encoder_helper_split_config(phys_enc, phys_enc->hw_intf->idx);
 		phys_enc->enable_state = DPU_ENC_ENABLED;
 	}
 }
