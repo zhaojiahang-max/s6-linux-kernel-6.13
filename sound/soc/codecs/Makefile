@@ -842,3 +842,6 @@ obj-$(CONFIG_SND_SOC_LPASS_TX_MACRO)	+= snd-soc-lpass-tx-macro.o
 
 # Mux
 obj-$(CONFIG_SND_SOC_SIMPLE_MUX)	+= snd-soc-simple-mux.o
+
+snd-soc-aw1852-objs := aw1852.o
+obj-$(CONFIG_SND_SOC_AW1852) += snd-soc-aw1852.o

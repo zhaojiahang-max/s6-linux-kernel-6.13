@@ -89,8 +89,7 @@ static int q6core_callback(struct apr_device *adev, struct apr_resp_pkt *data)
 			core->resp_received = true;
 			break;
 		case AVCS_CMD_ADSP_EVENT_GET_STATE:
-			if (result->status == ADSP_EUNSUPPORTED)
-				core->get_state_supported = false;
+			core->get_state_supported = result->status != ADSP_EUNSUPPORTED;
 			core->resp_received = true;
 			break;
 		}
@@ -151,7 +150,7 @@ static int q6core_callback(struct apr_device *adev, struct apr_resp_pkt *data)
 static int q6core_get_fwk_versions(struct q6core *core)
 {
 	struct apr_device *adev = core->adev;
-	struct apr_pkt pkt;
+	struct apr_pkt pkt = {};
 	int rc;
 
 	pkt.hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
@@ -181,7 +180,7 @@ static int q6core_get_fwk_versions(struct q6core *core)
 static int q6core_get_svc_versions(struct q6core *core)
 {
 	struct apr_device *adev = core->adev;
-	struct apr_pkt pkt;
+	struct apr_pkt pkt = {};
 	int rc;
 
 	pkt.hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
@@ -206,10 +205,12 @@ static int q6core_get_svc_versions(struct q6core *core)
 static bool __q6core_is_adsp_ready(struct q6core *core)
 {
 	struct apr_device *adev = core->adev;
-	struct apr_pkt pkt;
+	struct apr_pkt pkt = {};
 	int rc;
 
 	core->get_state_supported = false;
+	core->avcs_state = 0;
+	core->resp_received = false;
 
 	pkt.hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
 				      APR_HDR_LEN(APR_HDR_SIZE), APR_PKT_VER);
@@ -222,18 +223,14 @@ static bool __q6core_is_adsp_ready(struct q6core *core)
 
 	rc = wait_event_timeout(core->wait, (core->resp_received),
 				msecs_to_jiffies(Q6_READY_TIMEOUT_MS));
-	if (rc > 0 && core->resp_received) {
-		core->resp_received = false;
+	if (rc <= 0 || !core->resp_received)
+		return false;
 
-		if (core->avcs_state)
-			return true;
-	}
-
-	/* assume that the adsp is up if we not support this command */
-	if (!core->get_state_supported)
-		return true;
-
-	return false;
+	core->resp_received = false;
+	/* Only an explicit unsupported response may bypass this query.
+	 * A timeout is not evidence that the remote service is ready.
+	 */
+	return !core->get_state_supported || core->avcs_state;
 }
 
 /**

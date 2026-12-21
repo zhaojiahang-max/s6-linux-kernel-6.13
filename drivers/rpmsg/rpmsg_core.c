@@ -526,6 +526,34 @@ static int rpmsg_uevent(const struct device *dev, struct kobj_uevent_env *env)
 					rpdev->id.name);
 }
 
+/**
+ * rpmsg_prepare_rx() - advertise receive readiness before issuing requests
+ * @rpdev: channel whose endpoint and client callback state are initialized
+ *
+ * Called only from the channel driver's probe, serialized by the driver
+ * core, after all receive callback state is initialized. A driver that probes
+ * children which synchronously query the remote must advertise receive
+ * readiness first. Normal probe completion also uses this helper, so each
+ * successful probe announces readiness only once.
+ *
+ * Return: zero on success or a negative error from the transport.
+ */
+int rpmsg_prepare_rx(struct rpmsg_device *rpdev)
+{
+	int ret = 0;
+
+	if (!rpdev || !rpdev->ept || !rpdev->ops)
+		return -EINVAL;
+	if (rpdev->rx_prepared)
+		return 0;
+	if (rpdev->ops->announce_create)
+		ret = rpdev->ops->announce_create(rpdev);
+	if (!ret)
+		rpdev->rx_prepared = true;
+	return ret;
+}
+EXPORT_SYMBOL_GPL(rpmsg_prepare_rx);
+
 /*
  * when an rpmsg driver is probed with a channel, we seamlessly create
  * it an endpoint, binding its rx callback to a unique local rpmsg
@@ -541,6 +569,8 @@ static int rpmsg_dev_probe(struct device *dev)
 	struct rpmsg_channel_info chinfo = {};
 	struct rpmsg_endpoint *ept = NULL;
 	int err;
+
+	rpdev->rx_prepared = false;
 
 	err = dev_pm_domain_attach(dev, true);
 	if (err)
@@ -571,7 +601,7 @@ static int rpmsg_dev_probe(struct device *dev)
 	}
 
 	if (ept && rpdev->ops->announce_create) {
-		err = rpdev->ops->announce_create(rpdev);
+		err = rpmsg_prepare_rx(rpdev);
 		if (err) {
 			dev_err(dev, "failed to announce creation\n");
 			goto remove_rpdev;
@@ -584,6 +614,7 @@ remove_rpdev:
 	if (rpdrv->remove)
 		rpdrv->remove(rpdev);
 destroy_ept:
+	rpdev->rx_prepared = false;
 	if (ept)
 		rpmsg_destroy_ept(ept);
 out:
@@ -605,6 +636,7 @@ static void rpmsg_dev_remove(struct device *dev)
 
 	if (rpdev->ept)
 		rpmsg_destroy_ept(rpdev->ept);
+	rpdev->rx_prepared = false;
 }
 
 static const struct bus_type rpmsg_bus = {

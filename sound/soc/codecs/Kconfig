@@ -2669,4 +2669,13 @@ config SND_SOC_LPASS_TX_MACRO
 	select SND_SOC_LPASS_MACRO_COMMON
 	tristate "Qualcomm TX Macro in LPASS(Low Power Audio SubSystem)"
 
+
+config SND_SOC_AW1852
+	tristate "AWINIC PID 0x1852 smart amplifier"
+	depends on I2C
+	select REGMAP_I2C
+	help
+	  Support the I2S smart amplifiers fitted to EEBBK H130 boards.
+	  Requires the board's register profile in /lib/firmware.
+
 endmenu

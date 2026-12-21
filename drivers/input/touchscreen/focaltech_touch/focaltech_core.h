@@ -35,6 +35,7 @@
 *****************************************************************************/
 #include <linux/kernel.h>
 #include <linux/device.h>
+#include <drm/drm_panel.h>
 #include <linux/i2c.h>
 #include <linux/spi/spi.h>
 #include <linux/input.h>
@@ -181,6 +182,9 @@ struct fts_ts_data {
     spinlock_t irq_lock;
     struct mutex report_mutex;
     struct mutex bus_lock;
+    struct mutex state_lock;
+    struct drm_panel_follower panel_follower;
+    bool panel_registered;
     unsigned long intr_jiffies;
     int irq;
     int log_level;

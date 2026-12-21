@@ -49,6 +49,7 @@ struct rpmsg_channel_info {
  * @ept: the rpmsg endpoint of this channel
  * @announce: if set, rpmsg will announce the creation/removal of this channel
  * @little_endian: True if transport is using little endian byte representation
+ * @rx_prepared: transport receive readiness announced during the current probe
  */
 struct rpmsg_device {
 	struct device dev;
@@ -59,6 +60,7 @@ struct rpmsg_device {
 	struct rpmsg_endpoint *ept;
 	bool announce;
 	bool little_endian;
+	bool rx_prepared;
 
 	const struct rpmsg_device_ops *ops;
 };
@@ -172,6 +174,7 @@ static inline __rpmsg64 cpu_to_rpmsg64(struct rpmsg_device *rpdev, u64 val)
 
 int rpmsg_register_device_override(struct rpmsg_device *rpdev,
 				   const char *driver_override);
+int rpmsg_prepare_rx(struct rpmsg_device *rpdev);
 int rpmsg_register_device(struct rpmsg_device *rpdev);
 int rpmsg_unregister_device(struct device *parent,
 			    struct rpmsg_channel_info *chinfo);
@@ -203,6 +206,11 @@ int rpmsg_set_flow_control(struct rpmsg_endpoint *ept, bool pause, u32 dst);
 
 static inline int rpmsg_register_device_override(struct rpmsg_device *rpdev,
 						 const char *driver_override)
+{
+	return -ENXIO;
+}
+
+static inline int rpmsg_prepare_rx(struct rpmsg_device *rpdev)
 {
 	return -ENXIO;
 }

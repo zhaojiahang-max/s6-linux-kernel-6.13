@@ -37,21 +37,7 @@
 #include <linux/of_device.h>
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
-/*
- * EEBBK S6 (P20H130) fix:
- * This kernel has CONFIG_FB=y *and* CONFIG_DRM=y, while the display is driven
- * by MSM DRM (SDE).  The original "#if defined(CONFIG_FB)" therefore registered
- * the legacy fb_notifier, which an MSM DRM display never fires, so
- * fts_ts_suspend()/fts_ts_resume() were never called.  With the screen off the
- * touch controller stayed awake with its IRQ enabled, which produced an
- * interrupt storm (system extremely laggy after locking) and bogus touch
- * reports.
- *
- * Other drivers in this tree use the MSM DRM client for this display
- * (hxchipset/himax_common.c: "#ifdef CONFIG_DRM ... msm_drm_register_client"),
- * and st/fts.c only takes the fb path when CONFIG_FB_MSM (legacy MSM
- * framebuffer) is set.  Apply the same rule here.
- */
+/* Mainline panel power ordering is handled by drm_panel_follower. */
 #if defined(CONFIG_FB_MSM)
 #include <linux/notifier.h>
 #include <linux/fb.h>
@@ -71,7 +57,6 @@ static int major;
 static struct class *cls;
 static struct device *dev;
 static bool tp_status = false;
-static unsigned char demoBuffer[16];
 /*****************************************************************************
 * Private constant and macro definitions using #define
 *****************************************************************************/
@@ -1737,6 +1722,7 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
     spin_lock_init(&ts_data->irq_lock);
     mutex_init(&ts_data->report_mutex);
     mutex_init(&ts_data->bus_lock);
+    mutex_init(&ts_data->state_lock);
 
     /* Init communication interface */
     ret = fts_bus_init(ts_data);
@@ -1952,10 +1938,10 @@ static int fts_ts_remove_entry(struct fts_ts_data *ts_data)
     return 0;
 }
 
-static int fts_ts_suspend(struct device *dev)
+static int fts_ts_suspend_locked(struct device *dev)
 {
     int ret = 0;
-    struct fts_ts_data *ts_data = fts_data;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
 
     FTS_FUNC_ENTER();
     if (ts_data->suspended) {
@@ -1976,6 +1962,7 @@ static int fts_ts_suspend(struct device *dev)
         fts_gesture_suspend(ts_data);
     } else {
         fts_irq_disable();
+        synchronize_irq(ts_data->irq);
 
         FTS_INFO("make TP enter into sleep mode");
         ret = fts_write_reg(FTS_REG_POWER_MODE, FTS_REG_POWER_MODE_SLEEP);
@@ -1998,9 +1985,10 @@ static int fts_ts_suspend(struct device *dev)
     return 0;
 }
 
-static int fts_ts_resume(struct device *dev)
+static int fts_ts_resume_locked(struct device *dev)
 {
-    struct fts_ts_data *ts_data = fts_data;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    int ret;
 
     FTS_FUNC_ENTER();
     if (!ts_data->suspended) {
@@ -2017,7 +2005,11 @@ static int fts_ts_resume(struct device *dev)
         fts_reset_proc(200);
     }
     fts_reset_proc(200);
-    fts_wait_tp_to_valid();
+    ret = fts_wait_tp_to_valid();
+    if (ret) {
+        dev_err(dev, "touch not ready after resume: %d\n", ret);
+        return ret;
+    }
     fts_ex_mode_recovery(ts_data);
 
 #if FTS_ESDCHECK_EN
@@ -2034,6 +2026,62 @@ static int fts_ts_resume(struct device *dev)
     FTS_FUNC_EXIT();
     return 0;
 }
+
+static int fts_ts_suspend(struct device *dev)
+{
+    struct fts_ts_data *ts = dev_get_drvdata(dev);
+    int ret;
+    mutex_lock(&ts->state_lock);
+    ret = fts_ts_suspend_locked(dev);
+    WRITE_ONCE(tp_status, !ts->suspended);
+    mutex_unlock(&ts->state_lock);
+    return ret;
+}
+
+static int fts_ts_resume(struct device *dev)
+{
+    struct fts_ts_data *ts = dev_get_drvdata(dev);
+    int ret;
+    mutex_lock(&ts->state_lock);
+    ret = fts_ts_resume_locked(dev);
+    WRITE_ONCE(tp_status, !ts->suspended);
+    mutex_unlock(&ts->state_lock);
+    return ret;
+}
+
+static ssize_t panel_state_show(struct device *dev,
+                               struct device_attribute *attr, char *buf)
+{
+    struct fts_ts_data *ts = dev_get_drvdata(dev);
+    ssize_t n;
+    mutex_lock(&ts->state_lock);
+    n = sysfs_emit(buf, "suspended=%u irq_disabled=%u follower=%u\n",
+                   ts->suspended, ts->irq_disabled, ts->panel_registered);
+    mutex_unlock(&ts->state_lock);
+    return n;
+}
+static DEVICE_ATTR_RO(panel_state);
+
+#if IS_REACHABLE(CONFIG_DRM_PANEL)
+static int s6_touch_panel_prepared(struct drm_panel_follower *follower)
+{
+    struct fts_ts_data *ts = container_of(follower, struct fts_ts_data, panel_follower);
+    dev_info(ts->dev, "panel prepared: resume touch\n");
+    return fts_ts_resume(ts->dev);
+}
+
+static int s6_touch_panel_unpreparing(struct drm_panel_follower *follower)
+{
+    struct fts_ts_data *ts = container_of(follower, struct fts_ts_data, panel_follower);
+    dev_info(ts->dev, "panel unpreparing: suspend touch before panel power off\n");
+    return fts_ts_suspend(ts->dev);
+}
+
+static const struct drm_panel_follower_funcs s6_panel_follower_funcs = {
+    .panel_prepared = s6_touch_panel_prepared,
+    .panel_unpreparing = s6_touch_panel_unpreparing,
+};
+#endif
 
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
 static int fts_pm_suspend(struct device *dev)
@@ -2075,70 +2123,31 @@ static  int tp_ctrl_release(struct inode *inode, struct file *filp)
       return 0;
 }
 
-static  ssize_t tp_ctrl_read(struct file *filp, char __user *buf, size_t count,loff_t *f_pos)
+static ssize_t tp_ctrl_read(struct file *filp, char __user *buf,
+                            size_t count, loff_t *pos)
 {
-      char kbuf[5] = {0};
-      int ret, wrinten;
-
-      if (*f_pos)
-              return 0;
-
-      if(0 == tp_status)
-      {
-              wrinten = snprintf(kbuf, 5, "%s\r\n", "0");
-      }
-      else
-      {
-              wrinten = snprintf(kbuf, 5, "%s\r\n", "1");
-      }
-
-      if(clear_user(buf, count))
-      {
-              printk(KERN_ERR "clear error\n");
-              return -EIO;
-      }
-
-      ret = copy_to_user(buf, kbuf, wrinten);
-      if (ret != 0)
-      {
-              printk(KERN_ERR "copy error\n");
-              return -EIO;
-      }
-      *f_pos += wrinten;
-      return wrinten;
+    char text[4];
+    int length = scnprintf(text, sizeof(text), "%u\n", READ_ONCE(tp_status));
+    return simple_read_from_buffer(buf, count, pos, text, length);
 }
 
-static  ssize_t tp_ctrl_write(struct file *filp, const char __user *buf, size_t count,loff_t *f_pos)
+static ssize_t tp_ctrl_write(struct file *filp, const char __user *buf,
+                             size_t count, loff_t *pos)
 {
-      /* 把数据复制到内核空间 */
-      uint8_t len = (int)count;
-      if(len>2)
-      {
-              printk("tp_ctrl:inviald value too long\r\n");
-              return count;
-      }
-      if (copy_from_user(demoBuffer+*f_pos, buf, count))
-      {
-              count = -EFAULT;
-    }
-      switch(demoBuffer[0])
-      {
-              case '0':
-                    if(true == tp_status){
-                        fts_ts_suspend(fts_data->dev);
-                        tp_status = false;
-                    }
-                    break;
-              case '1':
-                    if(false == tp_status){
-                        fts_ts_resume(fts_data->dev);
-                        tp_status = true;
-                    }
-                    break;//2.56
-              default:printk("tp_ctrl:inviald value \r\n");break;
-      }
-      //printk("wdt_weite %c\r\n", demoBuffer[0]);
-      return count;
+    char command[2];
+    int ret;
+    if (!count)
+        return 0;
+    if (count > sizeof(command))
+        return -EINVAL;
+    if (copy_from_user(command, buf, count))
+        return -EFAULT;
+    if ((command[0] != '0' && command[0] != '1') ||
+        (count == 2 && command[1] != '\n'))
+        return -EINVAL;
+    ret = command[0] == '0' ? fts_ts_suspend(fts_data->dev)
+                            : fts_ts_resume(fts_data->dev);
+    return ret < 0 ? ret : count;
 }
 
 static struct file_operations tp_ctrl_fops = {
@@ -2160,6 +2169,16 @@ static int fts_ts_probe(struct i2c_client *client)
     struct fts_ts_data *ts_data = NULL;
 
     FTS_INFO("Touch Screen(I2C BUS) driver prboe...");
+#if IS_REACHABLE(CONFIG_DRM_PANEL)
+    if (drm_is_panel_follower(&client->dev)) {
+        struct device_node *np = of_parse_phandle(client->dev.of_node, "panel", 0);
+        struct drm_panel *panel = of_drm_find_panel(np);
+        of_node_put(np);
+        if (IS_ERR(panel))
+            return dev_err_probe(&client->dev, PTR_ERR(panel), "waiting for touch panel\n");
+    }
+#endif
+
     if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
         FTS_ERROR("I2C not supported");
         return -ENODEV;
@@ -2184,6 +2203,7 @@ static int fts_ts_probe(struct i2c_client *client)
     if (ret) {
         FTS_ERROR("Touch Screen(I2C BUS) driver probe fail");
         kfree_safe(ts_data);
+        fts_data = NULL;
         return ret;
     }
 
@@ -2194,23 +2214,71 @@ static int fts_ts_probe(struct i2c_client *client)
     major = register_chrdev(0, "tp_ctrl", &tp_ctrl_fops);
     if (major < 0)
     {
-               printk("Unable to register wdt character device !\n");
-               return major;
+               ret = major;
+               goto err_touch;
     }
        // 创建类
        cls = class_create("tp_ctrl");
-       // 创建设备节点
+       if (IS_ERR(cls)) {
+           ret = PTR_ERR(cls);
+           goto err_chrdev;
+       }
        dev = device_create(cls, NULL, MKDEV(major, 0), NULL, "tp_ctrl");
+       if (IS_ERR(dev)) {
+           ret = PTR_ERR(dev);
+           goto err_class;
+       }
        tp_status = true;
+
+       ret = device_create_file(ts_data->dev, &dev_attr_panel_state);
+       if (ret)
+           goto err_ctrl;
+#if IS_REACHABLE(CONFIG_DRM_PANEL)
+       if (drm_is_panel_follower(ts_data->dev)) {
+           /* Start quiescent. Registration resumes immediately if already prepared. */
+           fts_ts_suspend(ts_data->dev);
+           ts_data->panel_follower.funcs = &s6_panel_follower_funcs;
+           ret = drm_panel_add_follower(ts_data->dev, &ts_data->panel_follower);
+           if (ret)
+               goto err_panel_state;
+           ts_data->panel_registered = true;
+       }
+#endif
 
        printk("====== focaltech init success =====\r\n");
 
     return 0;
+
+#if IS_REACHABLE(CONFIG_DRM_PANEL)
+err_panel_state:
+    device_remove_file(ts_data->dev, &dev_attr_panel_state);
+#endif
+err_ctrl:
+    device_destroy(cls, MKDEV(major, 0));
+err_class:
+    class_destroy(cls);
+err_chrdev:
+    unregister_chrdev(major, "tp_ctrl");
+err_touch:
+    fts_ts_remove_entry(ts_data);
+    fts_data = NULL;
+    return ret;
 }
 
 static void fts_ts_remove(struct i2c_client *client)
 {
-    fts_ts_remove_entry(i2c_get_clientdata(client));
+    struct fts_ts_data *ts = i2c_get_clientdata(client);
+    device_remove_file(ts->dev, &dev_attr_panel_state);
+#if IS_REACHABLE(CONFIG_DRM_PANEL)
+    if (ts->panel_registered)
+        drm_panel_remove_follower(&ts->panel_follower);
+#endif
+    cancel_work_sync(&ts->resume_work);
+    device_destroy(cls, MKDEV(major, 0));
+    class_destroy(cls);
+    unregister_chrdev(major, "tp_ctrl");
+    fts_ts_remove_entry(ts);
+    fts_data = NULL;
 }
 
 static const struct i2c_device_id fts_ts_id[] = {

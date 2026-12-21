@@ -636,6 +636,13 @@ static int apr_probe(struct rpmsg_device *rpdev)
 	spin_lock_init(&apr->svcs_lock);
 	idr_init(&apr->svcs_idr);
 
+	/* The router state and callback are ready. Publish receive buffers
+	 * before child probes can send synchronous requests to the DSP.
+	 */
+	ret = rpmsg_prepare_rx(rpdev);
+	if (ret)
+		goto handle_release;
+
 	ret = of_apr_add_pd_lookups(dev);
 	if (ret)
 		goto handle_release;
