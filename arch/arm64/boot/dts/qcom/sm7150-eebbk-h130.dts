@@ -19,6 +19,7 @@
 #include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include <dt-bindings/sound/qcom,q6asm.h>
+#include <dt-bindings/spmi/spmi.h>
 
 #include "sm7150.dtsi"
 #include "pm6150.dtsi"
@@ -512,9 +513,23 @@
 };
 
 &spmi_bus {
-	/* PM6150 / PM6150L are included; their nodes come from the .dtsi files.
-	 * FIXME: enable the specific PMIC blocks S6 needs (RTC, GPIO keys,
-	 * charger, fuel gauge) after cross-checking downstream. */
+	pmic@a {
+		compatible = "qcom,pm8009", "qcom,spmi-pmic";
+		reg = <0xa SPMI_USID>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		pm8009_gpios: gpio@c000 {
+			compatible = "qcom,pm8005-gpio", "qcom,spmi-gpio";
+			reg = <0xc000>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			gpio-ranges = <&pm8009_gpios 0 0 4>;
+			gpio-reserved-ranges = <2 1>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+	};
 };
 
 /*

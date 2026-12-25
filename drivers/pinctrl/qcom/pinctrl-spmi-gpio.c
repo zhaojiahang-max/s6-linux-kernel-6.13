@@ -138,6 +138,7 @@ enum pmic_gpio_func_index {
 /**
  * struct pmic_gpio_pad - keep current GPIO settings
  * @base: Address base in SPMI device.
+ * @reserved: GPIO must remain inaccessible to the driver.
  * @is_enabled: Set to false when GPIO should be put in high Z state.
  * @out_value: Cached pin output value
  * @have_buffer: Set to true if GPIO output could be configured in push-pull,
@@ -157,6 +158,7 @@ enum pmic_gpio_func_index {
  */
 struct pmic_gpio_pad {
 	u16		base;
+	bool		reserved;
 	bool		is_enabled;
 	bool		out_value;
 	bool		have_buffer;
@@ -313,6 +315,9 @@ static int pmic_gpio_set_mux(struct pinctrl_dev *pctldev, unsigned function,
 	}
 
 	pad = pctldev->desc->pins[pin].drv_data;
+	if (pad->reserved)
+		return -EINVAL;
+
 	/*
 	 * Non-LV/MV subtypes only support 2 special functions,
 	 * offsetting the dtestx function values by 2
@@ -389,6 +394,8 @@ static int pmic_gpio_config_get(struct pinctrl_dev *pctldev,
 	unsigned arg;
 
 	pad = pctldev->desc->pins[pin].drv_data;
+	if (pad->reserved)
+		return -EINVAL;
 
 	switch (param) {
 	case PIN_CONFIG_DRIVE_PUSH_PULL:
@@ -483,6 +490,8 @@ static int pmic_gpio_config_set(struct pinctrl_dev *pctldev, unsigned int pin,
 	int i, ret;
 
 	pad = pctldev->desc->pins[pin].drv_data;
+	if (pad->reserved)
+		return -EINVAL;
 
 	pad->is_enabled = true;
 	for (i = 0; i < nconfs; i++) {
@@ -673,6 +682,10 @@ static void pmic_gpio_config_dbg_show(struct pinctrl_dev *pctldev,
 	pad = pctldev->desc->pins[pin].drv_data;
 
 	seq_printf(s, " gpio%-2d:", pin + PMIC_GPIO_PHYSICAL_OFFSET);
+	if (pad->reserved) {
+		seq_puts(s, " reserved");
+		return;
+	}
 
 	val = pmic_gpio_read(state, pad, PMIC_GPIO_REG_EN_CTL);
 
@@ -749,7 +762,7 @@ static int pmic_gpio_get(struct gpio_chip *chip, unsigned pin)
 
 	pad = state->ctrl->desc->pins[pin].drv_data;
 
-	if (!pad->is_enabled)
+	if (pad->reserved || !pad->is_enabled)
 		return -EINVAL;
 
 	if (pad->input_enabled) {
@@ -978,6 +991,9 @@ static int pmic_gpio_domain_translate(struct irq_domain *domain,
 		return -EINVAL;
 
 	*hwirq = fwspec->param[0] - PMIC_GPIO_PHYSICAL_OFFSET;
+	if (!gpiochip_line_is_valid(&state->chip, *hwirq))
+		return -EINVAL;
+
 	*type = fwspec->param[1];
 
 	return 0;
@@ -996,6 +1012,9 @@ static int pmic_gpio_child_to_parent_hwirq(struct gpio_chip *chip,
 					   unsigned int *parent_type)
 {
 	struct pmic_gpio_state *state = gpiochip_get_data(chip);
+
+	if (!gpiochip_line_is_valid(chip, child_hwirq))
+		return -EINVAL;
 
 	*parent_hwirq = child_hwirq + state->pid_base;
 	*parent_type = child_type;
@@ -1049,6 +1068,40 @@ static const struct irq_chip spmi_gpio_irq_chip = {
 	GPIOCHIP_IRQ_RESOURCE_HELPERS,
 };
 
+static int pmic_gpio_mark_reserved(struct device_node *node,
+				   struct pmic_gpio_pad *pads,
+				   unsigned int npins)
+{
+	const char *property = "gpio-reserved-ranges";
+	unsigned int i;
+	u32 start, count;
+	int cells, index, ret;
+
+	if (!of_property_present(node, property))
+		return 0;
+
+	cells = of_property_count_u32_elems(node, property);
+	if (cells < 2 || cells % 2)
+		return -EINVAL;
+
+	for (index = 0; index < cells; index += 2) {
+		ret = of_property_read_u32_index(node, property, index, &start);
+		if (ret)
+			return ret;
+		ret = of_property_read_u32_index(node, property, index + 1, &count);
+		if (ret)
+			return ret;
+
+		if (start >= npins || !count || count > npins - start)
+			return -EINVAL;
+
+		for (i = start; i < start + count; i++)
+			pads[i].reserved = true;
+	}
+
+	return 0;
+}
+
 static int pmic_gpio_probe(struct platform_device *pdev)
 {
 	struct irq_domain *parent_domain;
@@ -1091,6 +1144,10 @@ static int pmic_gpio_probe(struct platform_device *pdev)
 	if (!pads)
 		return -ENOMEM;
 
+	ret = pmic_gpio_mark_reserved(dev->of_node, pads, npins);
+	if (ret)
+		return dev_err_probe(dev, ret, "invalid GPIO reserved ranges\n");
+
 	pctrldesc = devm_kzalloc(dev, sizeof(*pctrldesc), GFP_KERNEL);
 	if (!pctrldesc)
 		return -ENOMEM;
@@ -1115,6 +1172,10 @@ static int pmic_gpio_probe(struct platform_device *pdev)
 		pindesc->name = pmic_gpio_groups[i];
 
 		pad->base = reg + i * PMIC_GPIO_ADDRESS_RANGE;
+
+		/* Keep pin numbering and skip register access for reserved pins. */
+		if (pad->reserved)
+			continue;
 
 		ret = pmic_gpio_populate(state, pad);
 		if (ret < 0)
