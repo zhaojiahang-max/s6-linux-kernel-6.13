@@ -215,6 +215,22 @@
 	};
 };
 
+/* Both camera control buses are connected to the first CCI controller. */
+&cci0 {
+	assigned-clocks = <&camcc CAMCC_CCI_0_CLK_SRC>;
+	assigned-clock-rates = <37500000>;
+
+	status = "okay";
+};
+
+&cci0_i2c0 {
+	clock-frequency = <100000>;
+};
+
+&cci0_i2c1 {
+	clock-frequency = <100000>;
+};
+
 /* i2c9 (0xa8c000): hall sensors MXM1120 / IST8801 live here downstream.
  * Enable the bus; sensor child nodes need custom drivers (not yet written). */
 &i2c9 {
