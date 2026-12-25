@@ -1815,6 +1815,7 @@ static void qcom_scm_h130_staging_selftest(struct device *dev)
 	static const u8 payload[] = { 0x48, 0x31, 0x33, 0x30 };
 	struct qcom_h130_qsee_staging *staging;
 	dma_addr_t dma_addr;
+	int ret;
 
 	if (!IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_STAGING_SELFTEST) ||
 	    !of_machine_is_compatible("eebbk,h130"))
@@ -1828,7 +1829,13 @@ static void qcom_scm_h130_staging_selftest(struct device *dev)
 		return;
 	}
 
-	qcom_h130_qsee_staging_free(staging);
+	ret = qcom_h130_qsee_staging_free(staging);
+	if (ret) {
+		dev_warn(dev, "H130_QSEE_STAGING_SELFTEST=FAIL cleanup=%pe\n",
+			 ERR_PTR(ret));
+		return;
+	}
+
 	dev_info(dev, "H130_QSEE_STAGING_SELFTEST=PASS\n");
 }
 

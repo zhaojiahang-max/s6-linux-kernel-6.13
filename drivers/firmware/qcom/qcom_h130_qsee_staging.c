@@ -73,11 +73,14 @@ static struct cma *qcom_h130_qsee_staging_pool(void)
 	return match.cma;
 }
 
-static void qcom_h130_qsee_staging_release_pages(struct qcom_h130_qsee_staging *staging)
+static int qcom_h130_qsee_staging_release_pages(struct qcom_h130_qsee_staging *staging)
 {
 	memzero_explicit(page_address(staging->pages), staging->size);
-	WARN_ON_ONCE(!cma_release(staging->cma, staging->pages,
-				  staging->size >> PAGE_SHIFT));
+	if (WARN_ON_ONCE(!cma_release(staging->cma, staging->pages,
+				      staging->size >> PAGE_SHIFT)))
+		return -EIO;
+
+	return 0;
 }
 
 /**
@@ -152,7 +155,8 @@ qcom_h130_qsee_staging_alloc(struct device *dev, const void *image, size_t len,
 unmap:
 	dma_unmap_page(dev, addr, size, DMA_BIDIRECTIONAL);
 release_pages:
-	qcom_h130_qsee_staging_release_pages(staging);
+	if (qcom_h130_qsee_staging_release_pages(staging))
+		ret = -EIO;
 free_staging:
 	kfree(staging);
 	return ERR_PTR(ret);
@@ -166,15 +170,20 @@ free_staging:
  * calling this function. This includes any deferred listener completion.
  *
  * Context: Sleepable.
+ * Return: 0 on success or if @staging is NULL, or -EIO if CMA rejected release.
  */
-void qcom_h130_qsee_staging_free(struct qcom_h130_qsee_staging *staging)
+int qcom_h130_qsee_staging_free(struct qcom_h130_qsee_staging *staging)
 {
+	int ret;
+
 	if (!staging)
-		return;
+		return 0;
 
 	dma_unmap_page(staging->dev, staging->dma_addr, staging->size,
 		       DMA_BIDIRECTIONAL);
-	qcom_h130_qsee_staging_release_pages(staging);
+	ret = qcom_h130_qsee_staging_release_pages(staging);
 	put_device(staging->dev);
 	kfree(staging);
+
+	return ret;
 }
