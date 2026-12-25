@@ -1796,10 +1796,17 @@ EXPORT_SYMBOL_GPL(clk_alpha_pll_postdiv_lucid_ops);
 void clk_agera_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,
 			const struct alpha_pll_config *config)
 {
+	u32 outputs = config->main_output_mask | config->aux_output_mask |
+		      config->aux2_output_mask | config->early_output_mask;
+	u32 mask = config->post_div_mask | outputs;
+
 	clk_alpha_pll_write_config(regmap, PLL_L_VAL(pll), config->l);
 	clk_alpha_pll_write_config(regmap, PLL_ALPHA_VAL(pll), config->alpha);
 	clk_alpha_pll_write_config(regmap, PLL_USER_CTL(pll),
-							config->user_ctl_val);
+				   config->user_ctl_val);
+	if (mask)
+		regmap_update_bits(regmap, PLL_USER_CTL(pll), mask,
+				   config->post_div_val | outputs);
 	clk_alpha_pll_write_config(regmap, PLL_CONFIG_CTL(pll),
 						config->config_ctl_val);
 	clk_alpha_pll_write_config(regmap, PLL_CONFIG_CTL_U(pll),
@@ -1810,6 +1817,18 @@ void clk_agera_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,
 						config->test_ctl_hi_val);
 }
 EXPORT_SYMBOL_GPL(clk_agera_pll_configure);
+
+static unsigned long clk_alpha_pll_agera_recalc_rate(struct clk_hw *hw,
+						   unsigned long parent_rate)
+{
+	struct clk_alpha_pll *pll = to_clk_alpha_pll(hw);
+	u32 l, alpha;
+
+	regmap_read(pll->clkr.regmap, PLL_L_VAL(pll), &l);
+	regmap_read(pll->clkr.regmap, PLL_ALPHA_VAL(pll), &alpha);
+
+	return alpha_pll_calc_rate(parent_rate, l, alpha, pll_alpha_width(pll));
+}
 
 static int clk_alpha_pll_agera_set_rate(struct clk_hw *hw, unsigned long rate,
 							unsigned long prate)
@@ -1839,7 +1858,7 @@ const struct clk_ops clk_alpha_pll_agera_ops = {
 	.enable = clk_alpha_pll_enable,
 	.disable = clk_alpha_pll_disable,
 	.is_enabled = clk_alpha_pll_is_enabled,
-	.recalc_rate = alpha_pll_fabia_recalc_rate,
+	.recalc_rate = clk_alpha_pll_agera_recalc_rate,
 	.round_rate = clk_alpha_pll_round_rate,
 	.set_rate = clk_alpha_pll_agera_set_rate,
 };
