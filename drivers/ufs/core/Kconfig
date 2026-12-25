@@ -26,6 +26,14 @@ config SCSI_UFS_BSG
 	  Select this if you need a bsg device node for your UFS controller.
 	  If unsure, say N.
 
+config SCSI_UFS_H130_RPMB_QUERY
+	bool "EEBBK H130 legacy RPMB descriptor query"
+	depends on ARCH_QCOM && OF && CHR_DEV_SG=y
+	help
+	  Support the stock Android RPMB listener's read-only descriptor
+	  ioctl on the EEBBK H130 UFS RPMB logical unit. Access requires
+	  CAP_SYS_RAWIO. Leave disabled for other kernels.
+
 config SCSI_UFS_CRYPTO
 	bool "UFS Crypto Engine Support"
 	depends on BLK_INLINE_ENCRYPTION

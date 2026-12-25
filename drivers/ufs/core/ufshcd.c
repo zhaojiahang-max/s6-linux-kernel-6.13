@@ -16,6 +16,7 @@
 #include <linux/bitfield.h>
 #include <linux/blk-pm.h>
 #include <linux/blkdev.h>
+#include <linux/capability.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/interrupt.h>
@@ -36,6 +37,7 @@
 #include "ufs-fault-injection.h"
 #include "ufs_bsg.h"
 #include "ufshcd-crypto.h"
+#include <linux/uaccess.h>
 #include <linux/unaligned.h>
 
 #define CREATE_TRACE_POINTS
@@ -8963,6 +8965,89 @@ static struct ufs_hba_variant_params ufs_hba_vps = {
 	.ondemand_data.downdifferential	= 5,
 };
 
+#ifdef CONFIG_SCSI_UFS_H130_RPMB_QUERY
+#define H130_UFS_IOCTL_QUERY		0x5388
+#define H130_UFS_QUERY_BYTES		32
+
+/* Stock ufs_ioctl_query_data has 8 bytes before the descriptor payload. */
+struct h130_ufs_query {
+	u32 opcode;
+	u8 idn;
+	u8 reserved;
+	u16 buf_size;
+};
+
+static_assert(sizeof(struct h130_ufs_query) == 8);
+static_assert(offsetof(struct h130_ufs_query, buf_size) == 6);
+
+static int ufshcd_h130_rpmb_query(struct scsi_device *sdev, unsigned int cmd,
+				  void __user *arg)
+{
+	struct ufs_hba *hba = shost_priv(sdev->host);
+	struct h130_ufs_query query;
+	u8 desc[H130_UFS_QUERY_BYTES] = { };
+	int len = sizeof(desc);
+	int min_len;
+	u8 index = 0;
+	int ret;
+
+	if (cmd != H130_UFS_IOCTL_QUERY ||
+	    !of_machine_is_compatible("eebbk,h130") ||
+	    !of_device_is_compatible(hba->dev->of_node, "qcom,sm7150-ufshc") ||
+	    sdev->channel || sdev->id ||
+	    sdev->lun != ufshcd_upiu_wlun_to_scsi_wlun(UFS_UPIU_RPMB_WLUN))
+		return -ENOTTY;
+
+	if (!capable(CAP_SYS_RAWIO))
+		return -EPERM;
+
+	if (copy_from_user(&query, arg, sizeof(query)))
+		return -EFAULT;
+
+	if (query.opcode != UPIU_QUERY_OPCODE_READ_DESC ||
+	    query.buf_size != sizeof(desc))
+		return -EINVAL;
+
+	/* Sizes include the final field consumed by the stock listener. */
+	switch (query.idn) {
+	case QUERY_DESC_IDN_DEVICE:
+		min_len = DEVICE_DESC_PARAM_DEVICE_SUB_CLASS + 1;
+		break;
+	case QUERY_DESC_IDN_GEOMETRY:
+		min_len = GEOMETRY_DESC_PARAM_RPMB_RW_SIZE + 1;
+		break;
+	case QUERY_DESC_IDN_UNIT:
+		index = UFS_UPIU_RPMB_WLUN;
+		min_len = RPMB_UNIT_DESC_PARAM_LOGICAL_BLK_COUNT + sizeof(u64);
+		break;
+	default:
+		return -EINVAL;
+	}
+
+	ret = pm_runtime_resume_and_get(&sdev->sdev_gendev);
+	if (ret)
+		return ret;
+
+	ret = ufshcd_query_descriptor_retry(hba, UPIU_QUERY_OPCODE_READ_DESC,
+					    query.idn, index, 0, desc, &len);
+	pm_runtime_put_sync(&sdev->sdev_gendev);
+	if (ret)
+		return ret;
+
+	len = min3(len, (int)sizeof(desc), (int)desc[QUERY_DESC_LENGTH_OFFSET]);
+	if (len < min_len || desc[QUERY_DESC_DESC_TYPE_OFFSET] != query.idn)
+		return -EIO;
+
+	query.reserved = 0;
+	query.buf_size = len;
+	if (copy_to_user(arg, &query, sizeof(query)) ||
+	    copy_to_user((u8 __user *)arg + sizeof(query), desc, len))
+		return -EFAULT;
+
+	return 0;
+}
+#endif
+
 static const struct scsi_host_template ufshcd_driver_template = {
 	.module			= THIS_MODULE,
 	.name			= UFSHCD,
@@ -8986,6 +9071,9 @@ static const struct scsi_host_template ufshcd_driver_template = {
 	.track_queue_depth	= 1,
 	.skip_settle_delay	= 1,
 	.sdev_groups		= ufshcd_driver_groups,
+#ifdef CONFIG_SCSI_UFS_H130_RPMB_QUERY
+	.ioctl			= ufshcd_h130_rpmb_query,
+#endif
 };
 
 static int ufshcd_config_vreg_load(struct device *dev, struct ufs_vreg *vreg,
