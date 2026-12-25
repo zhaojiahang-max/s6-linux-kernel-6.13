@@ -170,6 +170,15 @@
 		qcom,use-guard-pages;
 	};
 
+	/* The factory TA staging pool is separate from the fixed QSEECom region. */
+	qseecom-ta {
+		compatible = "shared-dma-pool";
+		alloc-ranges = <0x0 0x0 0x0 0xffffffff>;
+		reusable;
+		alignment = <0x0 0x400000>;
+		size = <0x0 0x1000000>;
+	};
+
 	ramoops@a2100000 {
 		compatible = "ramoops";
 		reg = <0x0 0xa2100000 0x0 0x80000>;
@@ -177,6 +186,11 @@
 		console-size = <0x20000>;
 		pmsg-size = <0x20000>;
 	};
+};
+
+/* Preserve the fixed factory region as a private, non-reusable DMA pool. */
+&qseecom_mem {
+	compatible = "shared-dma-pool";
 };
 
 &uart8 {
