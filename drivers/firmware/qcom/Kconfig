@@ -58,6 +58,17 @@ config QCOM_QSEECOM
 
 	  Select Y here to enable the QSEECOM interface driver.
 
+config QCOM_QSEECOM_H130_STAGING
+	bool "EEBBK H130 QSEE trusted application staging pool"
+	depends on QCOM_QSEECOM && ARM64 && ARCH_QCOM
+	depends on OF_RESERVED_MEM && DMA_CMA
+	help
+	  Provide a kernel-only interface for staging trusted application
+	  images in the dedicated cached CMA pool on the EEBBK H130.
+	  A future board transport can use the pool without sharing the
+	  default CMA area or changing the SCM device's allocator.
+	  This option does not register a QSEE client or a userspace device.
+
 config QCOM_QSEECOM_UEFISECAPP
 	bool "Qualcomm SEE UEFI Secure App client driver"
 	depends on QCOM_QSEECOM
