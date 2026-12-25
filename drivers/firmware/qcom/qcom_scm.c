@@ -31,6 +31,7 @@
 #include <linux/types.h>
 
 #include "qcom_scm.h"
+#include "qcom_h130_qsee_staging.h"
 #include "qcom_tzmem.h"
 
 static u32 download_mode;
@@ -1809,6 +1810,28 @@ static void qcom_scm_qseecom_free(void *data)
 	platform_device_put(qseecom_dev);
 }
 
+static void qcom_scm_h130_staging_selftest(struct device *dev)
+{
+	static const u8 payload[] = { 0x48, 0x31, 0x33, 0x30 };
+	struct qcom_h130_qsee_staging *staging;
+	dma_addr_t dma_addr;
+
+	if (!IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_STAGING_SELFTEST) ||
+	    !of_machine_is_compatible("eebbk,h130"))
+		return;
+
+	staging = qcom_h130_qsee_staging_alloc(dev, payload, sizeof(payload),
+					     &dma_addr);
+	if (IS_ERR(staging)) {
+		dev_warn(dev, "H130_QSEE_STAGING_SELFTEST=FAIL error=%pe\n",
+			 staging);
+		return;
+	}
+
+	qcom_h130_qsee_staging_free(staging);
+	dev_info(dev, "H130_QSEE_STAGING_SELFTEST=PASS\n");
+}
+
 static int qcom_scm_qseecom_init(struct qcom_scm *scm)
 {
 	struct platform_device *qseecom_dev;
@@ -1826,6 +1849,7 @@ static int qcom_scm_qseecom_init(struct qcom_scm *scm)
 	 * be safe as downstream sources indicate that the version query is
 	 * neither blocking nor reentrant.
 	 */
+	qcom_scm_h130_staging_selftest(scm->dev);
 	ret = qcom_scm_qseecom_get_version(&version);
 	if (ret)
 		return 0;

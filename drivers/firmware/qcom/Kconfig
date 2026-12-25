@@ -69,6 +69,16 @@ config QCOM_QSEECOM_H130_STAGING
 	  default CMA area or changing the SCM device's allocator.
 	  This option does not register a QSEE client or a userspace device.
 
+config QCOM_QSEECOM_H130_STAGING_SELFTEST
+	bool "Test the EEBBK H130 QSEE staging pool during SCM probe"
+	depends on QCOM_QSEECOM_H130_STAGING
+	help
+	  Exercise one staging allocation and DMA mapping with an in-kernel
+	  dummy payload during SCM probe on the EEBBK H130. This checks
+	  Linux-side stages of allocation, mapping and release without
+	  invoking firmware. It reports the result in the kernel log.
+	  Leave this option disabled for regular boots.
+
 config QCOM_QSEECOM_UEFISECAPP
 	bool "Qualcomm SEE UEFI Secure App client driver"
 	depends on QCOM_QSEECOM
