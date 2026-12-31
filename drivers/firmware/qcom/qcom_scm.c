@@ -10,6 +10,7 @@
 #include <linux/clk.h>
 #include <linux/completion.h>
 #include <linux/cpumask.h>
+#include <linux/dma-buf.h>
 #include <linux/dma-mapping.h>
 #include <linux/err.h>
 #include <linux/export.h>
@@ -30,8 +31,12 @@
 #include <linux/sizes.h>
 #include <linux/types.h>
 
-#include "qcom_scm.h"
+#include "qcom_h130_qsee_scm_desc.h"
+#include "qcom_h130_qsee_app.h"
+#include "qcom_h130_qsee_shared.h"
 #include "qcom_h130_qsee_staging.h"
+#include "qcom_qseecom_response.h"
+#include "qcom_scm.h"
 #include "qcom_tzmem.h"
 
 static u32 download_mode;
@@ -67,25 +72,6 @@ struct qcom_scm_mem_map_info {
 	__le64 mem_size;
 };
 
-/**
- * struct qcom_scm_qseecom_resp - QSEECOM SCM call response.
- * @result:    Result or status of the SCM call. See &enum qcom_scm_qseecom_result.
- * @resp_type: Type of the response. See &enum qcom_scm_qseecom_resp_type.
- * @data:      Response data. The type of this data is given in @resp_type.
- */
-struct qcom_scm_qseecom_resp {
-	u64 result;
-	u64 resp_type;
-	u64 data;
-};
-
-enum qcom_scm_qseecom_result {
-	QSEECOM_RESULT_SUCCESS			= 0,
-	QSEECOM_RESULT_INCOMPLETE		= 1,
-	QSEECOM_RESULT_BLOCKED_ON_LISTENER	= 2,
-	QSEECOM_RESULT_FAILURE			= 0xFFFFFFFF,
-};
-
 enum qcom_scm_qseecom_resp_type {
 	QSEECOM_SCM_RES_APP_ID			= 0xEE01,
 	QSEECOM_SCM_RES_QSEOS_LISTENER_ID	= 0xEE02,
@@ -111,6 +97,10 @@ enum qcom_scm_qseecom_tz_cmd_app {
 enum qcom_scm_qseecom_tz_cmd_info {
 	QSEECOM_TZ_CMD_INFO_VERSION		= 3,
 };
+
+#define QSEECOM_FEATURE_VERSION			10
+#define QSEECOM_FEATURE_WHITELIST		15
+#define QSEECOM_WHITELIST_VERSION_1_0		BIT(22)
 
 #define QSEECOM_MAX_APP_NAME_SIZE		64
 #define SHMBRIDGE_RESULT_NOTSUPP		4
@@ -1629,19 +1619,18 @@ static int qcom_scm_qseecom_call(const struct qcom_scm_desc *desc,
 }
 
 /**
- * qcom_scm_qseecom_get_version() - Query the QSEECOM version.
+ * qcom_scm_qseecom_get_feature_version() - Query a QSEE feature version.
+ * @feature: QSEE feature ID.
  * @version: Pointer where the QSEECOM version will be stored.
  *
- * Performs the QSEECOM SCM querying the QSEECOM version currently running in
- * the TrustZone.
+ * Queries the firmware feature currently available in TrustZone.
  *
  * Return: Zero on success, nonzero on failure.
  */
-static int qcom_scm_qseecom_get_version(u32 *version)
+static int qcom_scm_qseecom_get_feature_version(u32 feature, u32 *version)
 {
 	struct qcom_scm_desc desc = {};
 	struct qcom_scm_qseecom_resp res = {};
-	u32 feature = 10;
 	int ret;
 
 	desc.owner = QSEECOM_TZ_OWNER_SIP;
@@ -1657,6 +1646,179 @@ static int qcom_scm_qseecom_get_version(u32 *version)
 	*version = res.result;
 	return 0;
 }
+
+#if IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_LISTENER) && IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_SHARED)
+
+struct qcom_h130_qsee_listener_scm {
+	struct device *dev;
+	enum qcom_h130_qsee_listener_abi abi;
+	void *empty_table;
+	phys_addr_t empty_table_phys;
+	bool reply_failed;
+};
+
+struct qcom_h130_qsee_listener_scm *
+qcom_scm_h130_listener_prepare(struct device *scm_dev,
+			      enum qcom_h130_qsee_listener_abi abi)
+{
+	struct qcom_h130_qsee_listener_scm *scm;
+	u32 version;
+	int ret;
+
+	if (!scm_dev || !__scm || scm_dev != __scm->dev ||
+	    !of_machine_is_compatible("eebbk,h130") ||
+	    !of_device_is_compatible(scm_dev->of_node, "qcom,scm-sm7150"))
+		return ERR_PTR(-ENODEV);
+	if (abi != QCOM_H130_QSEE_LISTENER_LEGACY &&
+	    abi != QCOM_H130_QSEE_LISTENER_SMCINVOKE)
+		return ERR_PTR(-EINVAL);
+	if (__get_convention() != SMC_CONVENTION_ARM_64)
+		return ERR_PTR(-EOPNOTSUPP);
+
+	/* The OEM uses the 64-bit listener structures from QSEE 4.0. */
+	ret = qcom_scm_qseecom_get_feature_version(QSEECOM_FEATURE_VERSION, &version);
+	if (ret)
+		return ERR_PTR(ret);
+	if (version < 0x1000000)
+		return ERR_PTR(-EOPNOTSUPP);
+
+	ret = qcom_scm_qseecom_get_feature_version(QSEECOM_FEATURE_WHITELIST, &version);
+	if (ret)
+		return ERR_PTR(ret);
+	if (version < QSEECOM_WHITELIST_VERSION_1_0)
+		return ERR_PTR(-EOPNOTSUPP);
+
+	scm = kzalloc(sizeof(*scm), GFP_KERNEL);
+	if (!scm)
+		return ERR_PTR(-ENOMEM);
+
+	scm->empty_table = qcom_tzmem_alloc(__scm->mempool, H130_QSEE_LISTENER_TABLE_SIZE,
+					  GFP_KERNEL);
+	if (!scm->empty_table) {
+		kfree(scm);
+		return ERR_PTR(-ENOMEM);
+	}
+	scm->empty_table_phys = qcom_tzmem_to_phys(scm->empty_table);
+	if (!scm->empty_table_phys) {
+		qcom_tzmem_free(scm->empty_table);
+		kfree(scm);
+		return ERR_PTR(-EFAULT);
+	}
+	scm->dev = get_device(scm_dev);
+	scm->abi = abi;
+	return scm;
+}
+
+void qcom_scm_h130_listener_destroy(struct qcom_h130_qsee_listener_scm *scm)
+{
+	if (IS_ERR_OR_NULL(scm))
+		return;
+
+	memzero_explicit(scm->empty_table, H130_QSEE_LISTENER_TABLE_SIZE);
+	/* Publish the scrub before returning the coherent allocation to its pool. */
+	wmb();
+	qcom_tzmem_free(scm->empty_table);
+	put_device(scm->dev);
+	kfree(scm);
+}
+
+static int h130_qsee_listener_call(struct qcom_h130_qsee_listener_scm *scm,
+				 const struct qcom_scm_desc *desc, bool reply,
+				 struct qcom_scm_qseecom_resp *resp)
+{
+	struct qcom_scm_qseecom_resp result;
+	int ret;
+
+	if (IS_ERR_OR_NULL(scm) || !resp)
+		return -EINVAL;
+
+	mutex_lock(&qcom_scm_qseecom_call_lock);
+	if (reply) {
+		if (scm->reply_failed) {
+			ret = -EIO;
+			goto unlock;
+		}
+		memset(scm->empty_table, 0, H130_QSEE_LISTENER_TABLE_SIZE);
+	}
+	/* Complete writes to the private table and any write-combined listener buffer. */
+	wmb();
+	ret = __qcom_scm_qseecom_call(desc, &result);
+	if (ret) {
+		if (reply)
+			scm->reply_failed = true;
+		if (ret > 0)
+			ret = -EPROTO;
+	} else {
+		/* Order subsequent CPU reads after firmware has completed the call. */
+		dma_rmb();
+		*resp = result;
+	}
+
+unlock:
+	mutex_unlock(&qcom_scm_qseecom_call_lock);
+	return ret;
+}
+
+int qcom_scm_h130_listener_register(struct qcom_h130_qsee_listener_scm *scm,
+				   u32 id,
+				   const struct qcom_h130_qsee_shared_buf *buf,
+				   size_t len, struct qcom_scm_qseecom_resp *resp)
+{
+	struct qcom_scm_desc desc;
+	dma_addr_t addr;
+	int ret;
+
+	if (IS_ERR_OR_NULL(scm) || len > U32_MAX)
+		return -EINVAL;
+
+	ret = qcom_h130_qsee_shared_scm_span(buf, scm->dev, len, &addr);
+	if (ret)
+		return ret;
+
+	desc = h130_qsee_register_desc(scm->abi, id, addr, len);
+	return h130_qsee_listener_call(scm, &desc, false, resp);
+}
+
+int qcom_scm_h130_listener_deregister(struct qcom_h130_qsee_listener_scm *scm,
+				     u32 id, struct qcom_scm_qseecom_resp *resp)
+{
+	struct qcom_scm_desc desc = h130_qsee_deregister_desc(id);
+
+	return h130_qsee_listener_call(scm, &desc, false, resp);
+}
+
+int qcom_scm_h130_listener_reply_empty(struct qcom_h130_qsee_listener_scm *scm,
+				      u32 id, bool success,
+				      struct qcom_scm_qseecom_resp *resp)
+{
+	struct qcom_scm_desc desc;
+
+	if (IS_ERR_OR_NULL(scm))
+		return -EINVAL;
+
+	desc = h130_qsee_reply_desc(id, success, scm->empty_table_phys);
+	return h130_qsee_listener_call(scm, &desc, true, resp);
+}
+
+int qcom_scm_h130_listener_continue(struct qcom_h130_qsee_listener_scm *scm,
+				   u32 listener_id, u32 app_id,
+				   const struct qcom_scm_qseecom_resp *blocked,
+				   struct qcom_scm_qseecom_resp *resp)
+{
+	struct qcom_scm_desc desc;
+	int ret;
+
+	if (IS_ERR_OR_NULL(scm))
+		return -EINVAL;
+
+	ret = h130_qsee_continue_desc(scm->abi, listener_id, app_id, blocked, &desc);
+	if (ret)
+		return ret;
+
+	return h130_qsee_listener_call(scm, &desc, false, resp);
+}
+
+#endif /* CONFIG_QCOM_QSEECOM_H130_LISTENER && CONFIG_QCOM_QSEECOM_H130_SHARED */
 
 /**
  * qcom_scm_qseecom_app_get_id() - Query the app ID for a given QSEE app name.
@@ -1714,6 +1876,201 @@ int qcom_scm_qseecom_app_get_id(const char *app_name, u32 *app_id)
 	return 0;
 }
 EXPORT_SYMBOL_GPL(qcom_scm_qseecom_app_get_id);
+
+#if IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_LISTENER) && IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_ION)
+
+struct qcom_h130_qsee_keymaster {
+	struct device *dev;
+	const struct qcom_h130_qsee_listener_scm *listener;
+	void *table;
+	phys_addr_t table_phys;
+	struct dma_buf *active;
+	u32 app_id;
+	bool awaiting_terminal;
+};
+
+/* Protected by qcom_scm_qseecom_call_lock, including responses and teardown. */
+static struct qcom_h130_qsee_keymaster *h130_qsee_active_keymaster;
+
+struct qcom_h130_qsee_keymaster *
+qcom_scm_h130_keymaster_prepare(struct qcom_h130_qsee_listener_scm *listener)
+{
+	struct qcom_h130_qsee_keymaster *app;
+	u32 app_id;
+	int ret;
+
+	if (IS_ERR_OR_NULL(listener))
+		return ERR_PTR(-EINVAL);
+
+	ret = qcom_scm_qseecom_app_get_id("keymaster64", &app_id);
+	if (ret)
+		return ERR_PTR(ret);
+	if (!app_id)
+		return ERR_PTR(-EPROTO);
+
+	app = kzalloc(sizeof(*app), GFP_KERNEL);
+	if (!app)
+		return ERR_PTR(-ENOMEM);
+	app->table = qcom_tzmem_alloc(__scm->mempool, H130_QSEE_LISTENER_TABLE_SIZE, GFP_KERNEL);
+	if (!app->table) {
+		kfree(app);
+		return ERR_PTR(-ENOMEM);
+	}
+	app->table_phys = qcom_tzmem_to_phys(app->table);
+	if (!app->table_phys) {
+		qcom_tzmem_free(app->table);
+		kfree(app);
+		return ERR_PTR(-EFAULT);
+	}
+
+	app->dev = get_device(listener->dev);
+	app->listener = listener;
+	app->app_id = app_id;
+	return app;
+}
+
+u32 qcom_scm_h130_keymaster_app_id(const struct qcom_h130_qsee_keymaster *app)
+{
+	return IS_ERR_OR_NULL(app) ? 0 : app->app_id;
+}
+
+bool qcom_scm_h130_keymaster_matches(const struct qcom_h130_qsee_keymaster *app,
+				    const struct qcom_h130_qsee_listener_scm *listener,
+				    const struct device *dev)
+{
+	return !IS_ERR_OR_NULL(app) && !IS_ERR_OR_NULL(listener) &&
+	       app->listener == listener && app->dev == dev;
+}
+
+bool qcom_scm_h130_keymaster_pending(struct qcom_h130_qsee_keymaster *app)
+{
+	bool pending;
+
+	mutex_lock(&qcom_scm_qseecom_call_lock);
+	pending = !!app->active;
+	mutex_unlock(&qcom_scm_qseecom_call_lock);
+	return pending;
+}
+
+static bool h130_qsee_keymaster_terminal(u64 result)
+{
+	return result == QSEECOM_RESULT_SUCCESS ||
+	       result == QSEECOM_RESULT_FAILURE || result == U64_MAX;
+}
+
+static struct dma_buf *h130_qsee_keymaster_detach(struct qcom_h130_qsee_keymaster *app)
+{
+	struct dma_buf *buffer = app->active;
+
+	lockdep_assert_held(&qcom_scm_qseecom_call_lock);
+	app->active = NULL;
+	app->awaiting_terminal = false;
+	h130_qsee_active_keymaster = NULL;
+	return buffer;
+}
+
+int qcom_scm_h130_keymaster_send(struct qcom_h130_qsee_keymaster *app,
+				const struct qcom_h130_qsee_shared_pin *pin,
+				u32 window, struct qcom_h130_qsee_app_range request,
+				struct qcom_h130_qsee_app_range response,
+				struct qcom_scm_qseecom_resp *result)
+{
+	struct qcom_scm_qseecom_resp reply;
+	struct qcom_scm_desc desc;
+	struct dma_buf *put = NULL;
+	dma_addr_t addr;
+	int ret;
+
+	if (IS_ERR_OR_NULL(app) || !result)
+		return -EINVAL;
+	ret = qcom_h130_qsee_shared_pin_span(pin, app->dev, window, &addr);
+	if (ret)
+		return ret;
+	ret = h130_qsee_keymaster_desc(app->app_id, addr, window, request, response,
+				      app->table_phys, &desc);
+	if (ret)
+		return ret;
+
+	mutex_lock(&qcom_scm_qseecom_call_lock);
+	if (h130_qsee_active_keymaster) {
+		ret = -EBUSY;
+		goto unlock;
+	}
+
+	get_dma_buf(pin->dmabuf);
+	app->active = pin->dmabuf;
+	h130_qsee_active_keymaster = app;
+	memset(app->table, 0, H130_QSEE_LISTENER_TABLE_SIZE);
+	/* Publish write-combined buffer and whitelist stores before entering SCM. */
+	wmb();
+	ret = __qcom_scm_qseecom_call(&desc, &reply);
+	if (ret) {
+		/* Ownership is indeterminate. Keep the pinned buffer and table. */
+		if (ret > 0)
+			ret = -EPROTO;
+		goto unlock;
+	}
+
+	/* Order subsequent reads after SCM return. The caller still owns DMA synchronization. */
+	dma_rmb();
+	*result = reply;
+	if (h130_qsee_keymaster_terminal(reply.result))
+		put = h130_qsee_keymaster_detach(app);
+	else
+		app->awaiting_terminal = reply.result == QSEECOM_RESULT_INCOMPLETE ||
+					 reply.result == QSEECOM_RESULT_BLOCKED_ON_LISTENER;
+
+unlock:
+	mutex_unlock(&qcom_scm_qseecom_call_lock);
+	if (put)
+		dma_buf_put(put);
+	return ret;
+}
+
+int qcom_scm_h130_keymaster_finish(struct qcom_h130_qsee_keymaster *app,
+				  const struct qcom_scm_qseecom_resp *result)
+{
+	struct dma_buf *put = NULL;
+
+	if (IS_ERR_OR_NULL(app) || !result ||
+	    !h130_qsee_keymaster_terminal(result->result))
+		return -EINVAL;
+
+	mutex_lock(&qcom_scm_qseecom_call_lock);
+	if (app->awaiting_terminal)
+		put = h130_qsee_keymaster_detach(app);
+	mutex_unlock(&qcom_scm_qseecom_call_lock);
+	if (!put)
+		return -EBUSY;
+
+	dma_buf_put(put);
+	return 0;
+}
+
+int qcom_scm_h130_keymaster_destroy(struct qcom_h130_qsee_keymaster *app)
+{
+	bool busy;
+
+	if (IS_ERR_OR_NULL(app))
+		return -EINVAL;
+
+	mutex_lock(&qcom_scm_qseecom_call_lock);
+	busy = !!app->active;
+	mutex_unlock(&qcom_scm_qseecom_call_lock);
+	if (busy)
+		return -EBUSY;
+
+	memzero_explicit(app->table, H130_QSEE_LISTENER_TABLE_SIZE);
+	/* Publish the table scrub before returning the memory to the pool. */
+	wmb();
+	qcom_tzmem_free(app->table);
+	put_device(app->dev);
+	kfree(app);
+	return 0;
+}
+
+MODULE_IMPORT_NS("DMA_BUF");
+#endif /* CONFIG_QCOM_QSEECOM_H130_LISTENER && CONFIG_QCOM_QSEECOM_H130_ION */
 
 /**
  * qcom_scm_qseecom_app_send() - Send to and receive data from a given QSEE app.
@@ -1839,6 +2196,78 @@ static void qcom_scm_h130_staging_selftest(struct device *dev)
 	dev_info(dev, "H130_QSEE_STAGING_SELFTEST=PASS\n");
 }
 
+static int qcom_scm_h130_shared_pool_test(struct device *dev)
+{
+	static const u8 pattern[] = { 0x48, 0x31, 0x33, 0x30 };
+	struct qcom_h130_qsee_shared_pool *pool;
+	struct qcom_h130_qsee_shared_buf *buffer;
+	dma_addr_t dma_addr;
+	void *cpu_addr;
+	u8 readback[sizeof(pattern)];
+	int ret, cleanup;
+
+	pool = qcom_h130_qsee_shared_create(dev);
+	if (IS_ERR(pool))
+		return PTR_ERR(pool);
+
+	buffer = qcom_h130_qsee_shared_alloc(pool, PAGE_SIZE, &cpu_addr,
+					   &dma_addr);
+	if (IS_ERR(buffer)) {
+		ret = PTR_ERR(buffer);
+		goto destroy;
+	}
+
+	/* Read back CPU stores through the pool's write-combined mapping. */
+	memcpy(cpu_addr, pattern, sizeof(pattern));
+	mb();
+	memcpy(readback, cpu_addr, sizeof(readback));
+	ret = memcmp(pattern, readback, sizeof(pattern)) ? -EIO : 0;
+	qcom_h130_qsee_shared_free(buffer);
+
+destroy:
+	cleanup = qcom_h130_qsee_shared_destroy(pool);
+	return ret ?: cleanup;
+}
+
+static void qcom_scm_h130_qsee_preflight(struct device *dev)
+{
+	static const char * const names[] = { "keymaster64", "keymaster" };
+	u32 version, app_id;
+	int i, ret;
+
+	if (!IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_PREFLIGHT) ||
+	    !of_machine_is_compatible("eebbk,h130") ||
+	    !of_device_is_compatible(dev->of_node, "qcom,scm-sm7150"))
+		return;
+
+	ret = qcom_scm_h130_shared_pool_test(dev);
+	if (ret)
+		dev_warn(dev, "H130_QSEE_SHARED_POOL_SELFTEST=FAIL error=%d\n", ret);
+	else
+		dev_info(dev, "H130_QSEE_SHARED_POOL_SELFTEST=PASS\n");
+
+	ret = qcom_scm_qseecom_get_feature_version(QSEECOM_FEATURE_WHITELIST,
+						  &version);
+	if (ret)
+		dev_warn(dev, "H130_QSEE_WHITELIST query_error=%d\n", ret);
+	else
+		dev_info(dev, "H130_QSEE_WHITELIST version=0x%x supported=%u\n",
+			 version, version >= QSEECOM_WHITELIST_VERSION_1_0);
+
+	for (i = 0; i < ARRAY_SIZE(names); i++) {
+		ret = qcom_scm_qseecom_app_get_id(names[i], &app_id);
+		if (ret == -ENOENT)
+			dev_info(dev, "H130_QSEE_APP_LOOKUP name=%s result=absent\n",
+				 names[i]);
+		else if (ret)
+			dev_warn(dev, "H130_QSEE_APP_LOOKUP name=%s query_error=%d\n",
+				 names[i], ret);
+		else
+			dev_info(dev, "H130_QSEE_APP_LOOKUP name=%s result=present\n",
+				 names[i]);
+	}
+}
+
 static int qcom_scm_qseecom_init(struct qcom_scm *scm)
 {
 	struct platform_device *qseecom_dev;
@@ -1857,11 +2286,36 @@ static int qcom_scm_qseecom_init(struct qcom_scm *scm)
 	 * neither blocking nor reentrant.
 	 */
 	qcom_scm_h130_staging_selftest(scm->dev);
-	ret = qcom_scm_qseecom_get_version(&version);
+	ret = qcom_scm_qseecom_get_feature_version(QSEECOM_FEATURE_VERSION,
+						   &version);
 	if (ret)
 		return 0;
 
 	dev_info(scm->dev, "qseecom: found qseecom with version 0x%x\n", version);
+	qcom_scm_h130_qsee_preflight(scm->dev);
+
+	if (IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_ION) &&
+	    of_machine_is_compatible("eebbk,h130") &&
+	    of_device_is_compatible(scm->dev->of_node, "qcom,scm-sm7150")) {
+		ret = qcom_h130_qsee_ion_register(scm->dev);
+		if (ret)
+			dev_warn(scm->dev, "failed to initialize H130 ION heap: %pe\n",
+				 ERR_PTR(ret));
+		else {
+			dev_info(scm->dev, "H130_ION heap=27 ready\n");
+			if (IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_ANDROID)) {
+				ret = qcom_h130_qsee_android_register(scm->dev);
+				if (ret)
+					dev_warn(scm->dev, "H130_QSEE_ANDROID error=%d\n", ret);
+			}
+			if (IS_ENABLED(CONFIG_QCOM_QSEECOM_H130_APP_DIAG) &&
+			    version >= 0x1000000 && __get_convention() == SMC_CONVENTION_ARM_64) {
+				ret = qcom_h130_qsee_app_diag_register(scm->dev);
+				if (ret)
+					dev_warn(scm->dev, "H130_QSEE_APP_DIAG error=%d\n", ret);
+			}
+		}
+	}
 
 	if (!qcom_scm_qseecom_machine_is_allowed()) {
 		dev_info(scm->dev, "qseecom: untested machine, skipping\n");

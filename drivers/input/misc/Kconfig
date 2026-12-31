@@ -967,4 +967,22 @@ config INPUT_STPMIC1_ONKEY
 	  To compile this driver as a module, choose M here: the
 	  module will be called stpmic1_onkey.
 
+config INPUT_IST8801
+	bool "iSentek IST8801 hall switch"
+	depends on I2C
+
+config INPUT_MXM1120
+	bool
+	depends on I2C
+
+config INPUT_MXM1120_UP
+	bool
+	depends on I2C
+	select INPUT_MXM1120
+
+config INPUT_MXM1120_DOWN
+	bool
+	depends on I2C
+	select INPUT_MXM1120
+
 endif

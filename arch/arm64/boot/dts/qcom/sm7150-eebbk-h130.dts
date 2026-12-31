@@ -16,10 +16,12 @@
 #include <dt-bindings/arm/qcom,ids.h>
 #include <dt-bindings/firmware/qcom,scm.h>
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/media/video-interfaces.h>
 #include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include <dt-bindings/sound/qcom,q6asm.h>
 #include <dt-bindings/spmi/spmi.h>
+#include <dt-bindings/usb/pd.h>
 
 #include "sm7150.dtsi"
 #include "pm6150.dtsi"
@@ -57,6 +59,12 @@
 	};
 
 	firmware {
+		scm {
+			qsee-shared-memory {
+				memory-region = <&qseecom_mem>;
+			};
+		};
+
 		android {
 			compatible = "android,firmware";
 			/* Android init uses the mainline sysfs path, before ABL's old cmdline. */
@@ -116,16 +124,16 @@
 
 	battery: battery {
 		compatible = "simple-battery";
-		/* Downstream: 3998380_OPPO_Brandon_SDI_5000mA, 4.4V.
-		 * FIXME: S6 is 8020mAh; confirm voltage min/design from fuel gauge. */
-		voltage-min-design-microvolt = <3400000>;
+		/* H130 ATL pack: rated capacity, cutoff and float voltage. */
+		charge-full-design-microamp-hours = <8020000>;
+		voltage-min-design-microvolt = <3450000>;
 		voltage-max-design-microvolt = <4400000>;
-		energy-full-design-microwatt-hours = <29540000>;
 	};
 
-	/* Hall sensors (flip-cover detection) — CONFIRMED from downstream dtbo:
-	 *   i2c9 (0xa8c000): MXM1120 up/down @0x0f/0x0c, IST8801 @0x18/0x1b.
-	 * Mainline has no driver for these; add only if flip-cover is needed.
+	/* Hall sensors from the downstream S6 device tree:
+	 *   i2c9 (0xa8c000): MXM1120 lift endpoints @0x0f/0x0c,
+	 *   IST8801 auxiliary hall sensors @0x18/0x1b.
+	 * The MXM1120 pair is used by the camera elevator controller.
 	 *
 	 * Touch: FocalTech FTS @ i2c7 0x38 (see &i2c7 below). Mainline 6.13 has
 	 * no FTS driver — port downstream focaltech_touch or reuse Goodix GT9889
@@ -238,19 +246,99 @@
 	status = "okay";
 };
 
+&camss {
+	refgen-supply = <&refgen>;
+	mipi-csi-vdd-supply = <&vreg_l3c_1p23>;
+
+	ports {
+		port@0 {
+			rear_camss_in: endpoint {
+				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
+				clock-lanes = <7>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&rear_cam_out>;
+			};
+		};
+	};
+};
+
 &cci0_i2c0 {
 	clock-frequency = <100000>;
+
+	camera@10 {
+		compatible = "samsung,s5k3l6";
+		reg = <0x10>;
+		clocks = <&camcc CAMCC_MCLK0_CLK>;
+		clock-frequency = <24000000>;
+		power-domains = <&camcc TITAN_TOP_GDSC>;
+		reset-gpios = <&pm8009_gpios 4 GPIO_ACTIVE_LOW>;
+
+		avdd-supply = <&rear_cam_avdd>;
+		dovdd-supply = <&rear_cam_dovdd>;
+		dvdd-supply = <&rear_cam_dvdd>;
+
+		/* The identification driver selects active pins after validation. */
+		pinctrl-names = "init", "default", "sleep";
+		pinctrl-0 = <>;
+		pinctrl-1 = <&rear_cam_reset_default &rear_cam_mclk_default>;
+		pinctrl-2 = <&rear_cam_reset_sleep &rear_cam_mclk_sleep>;
+		status = "disabled";
+
+		port {
+			rear_cam_out: endpoint {
+				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
+				clock-lanes = <0>;
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <276000000 284000000 600000000>;
+				remote-endpoint = <&rear_camss_in>;
+			};
+		};
+	};
 };
 
 &cci0_i2c1 {
 	clock-frequency = <100000>;
 };
 
-/* i2c9 (0xa8c000): hall sensors MXM1120 / IST8801 live here downstream.
- * Enable the bus; sensor child nodes need custom drivers (not yet written). */
+/* The service schematic identifies the MXM1120 pair as camera-lift
+ * position sensors.  These addresses and the polling interval match the
+ * downstream H130 device tree. */
 &i2c9 {
 	status = "okay";
 	clock-frequency = <100000>;
+
+	mxm1120_down: magnachip@c {
+		compatible = "magnachip,mxm1120,down";
+		reg = <0x0c>;
+		magnachip,init-interval = <1>;
+	};
+
+	mxm1120_up: magnachip@f {
+		compatible = "magnachip,mxm1120,up";
+		reg = <0x0f>;
+		magnachip,init-interval = <1>;
+	};
+};
+
+/* Recovered from the H130 DTB.  GP2 drives the elevator motor waveform on
+ * GPIO21, while GPIO23/24/26/29 control the motor driver and GPIO25 is the
+ * module ID strap. */
+&soc {
+	bbk_vib_pwm: bbk_vib_pwm {
+		compatible = "bbk,vib_pwm_control";
+		boost-gpio = <&tlmm 24 GPIO_ACTIVE_HIGH>;
+		enable-gpio = <&tlmm 23 GPIO_ACTIVE_HIGH>;
+		sleep-gpio = <&tlmm 29 GPIO_ACTIVE_HIGH>;
+		dir-gpio = <&tlmm 26 GPIO_ACTIVE_HIGH>;
+		id-gpio = <&tlmm 25 GPIO_ACTIVE_HIGH>;
+		clocks = <&gcc GCC_GP2_CLK>;
+		clock-names = "gp2_clk";
+		pinctrl-names = "vib_pwm_active", "vib_pwm_suspend",
+				"vib_pwm_idconfig";
+		pinctrl-0 = <&vib_pwm_active>;
+		pinctrl-1 = <&vib_pwm_suspend>;
+		pinctrl-2 = <&vib_pwm_idconfig>;
+	};
 };
 
 /*
@@ -371,6 +459,39 @@
 			regulator-max-microvolt = <3400000>;
 		};
 	};
+
+	regulators-2 {
+		compatible = "eebbk,h130-pm8009-rpmh-regulators";
+		qcom,pmic-id = "f";
+		status = "disabled";
+
+		rear_cam_dvdd: ldo1 {
+			regulator-name = "s6-rear-camera-digital";
+			regulator-allow-set-load;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
+			qcom,always-wait-for-ack;
+			regulator-min-microvolt = <1100000>;
+			regulator-max-microvolt = <1100000>;
+		};
+
+		rear_cam_avdd: ldo5 {
+			regulator-name = "s6-rear-camera-analog";
+			regulator-allow-set-load;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
+			qcom,always-wait-for-ack;
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
+		};
+
+		rear_cam_dovdd: ldo7 {
+			regulator-name = "s6-rear-camera-io";
+			qcom,always-wait-for-ack;
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+		};
+	};
 };
 
 &dispcc {
@@ -459,6 +580,31 @@
 	status = "okay";
 };
 
+&pm6150_adc {
+	channel@2a {
+		reg = <ADC5_BAT_THERM_30K_PU>;
+		label = "bat_therm_30k";
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+	};
+};
+
+&pm6150_qgauge {
+	monitored-battery = <&battery>;
+	io-channels = <&pm6150_adc ADC5_BAT_THERM_30K_PU>;
+	status = "okay";
+};
+
+&pm6150_qg_sdam {
+	read-only;
+};
+
+/* Firmware maintains a seconds counter; Android applies its time offset. */
+&pm6150_rtc {
+	status = "okay";
+};
+
 &pm6150l_gpios {
 	panel_reset_pin: panel-reset-state {
 		pins = "gpio9";
@@ -528,7 +674,39 @@
 			gpio-reserved-ranges = <2 1>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+
+			/* The rear module's RESET is asserted low. */
+			rear_cam_reset_default: rear-cam-reset-default-state {
+				pins = "gpio4";
+				function = PMIC_GPIO_FUNC_NORMAL;
+				power-source = <1>;
+				bias-disable;
+			};
+
+			rear_cam_reset_sleep: rear-cam-reset-sleep-state {
+				pins = "gpio4";
+				function = PMIC_GPIO_FUNC_NORMAL;
+				power-source = <1>;
+				bias-pull-down;
+			};
 		};
+	};
+};
+
+&tlmm {
+	/* The rear module receives CAMCC_MCLK0_CLK at 24 MHz. */
+	rear_cam_mclk_default: rear-cam-mclk-default-state {
+		pins = "gpio13";
+		function = "cam_mclk";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	rear_cam_mclk_sleep: rear-cam-mclk-sleep-state {
+		pins = "gpio13";
+		function = "cam_mclk";
+		drive-strength = <2>;
+		bias-pull-down;
 	};
 };
 
@@ -556,15 +734,51 @@
 	reg = <0x0 0x80000000 0x1 0xfba00000>;
 };
 
-/* ---- minimal USB peripheral bring-up (debug transport) ---- */
+/* ---- USB-C dual-role host/device port ---- */
+&pm6150_typec {
+	vdd-vbus-supply = <&pm6150_vbus>;
+	vdd-pdphy-supply = <&vdda_usb_hs_3p1>;
+	status = "okay";
+
+	connector {
+		compatible = "usb-c-connector";
+		power-role = "dual";
+		data-role = "dual";
+		try-power-role = "sink";
+
+		sink-pdos = <PDO_FIXED(5000, 2000, PDO_FIXED_DUAL_ROLE |
+				       PDO_FIXED_USB_COMM | PDO_FIXED_DATA_SWAP)>;
+		source-pdos = <PDO_FIXED(5000, 500, PDO_FIXED_DUAL_ROLE |
+					 PDO_FIXED_USB_COMM | PDO_FIXED_DATA_SWAP)>;
+
+		port {
+			pm6150_role_switch_in: endpoint {
+				remote-endpoint = <&usb_1_dwc3_hs>;
+			};
+		};
+	};
+};
+
+&pm6150_vbus {
+	regulator-min-microamp = <500000>;
+	regulator-max-microamp = <3000000>;
+	status = "okay";
+};
+
 &usb_1 {
 	qcom,select-utmi-as-pipe-clk;
 	status = "okay";
 };
 
 &usb_1_dwc3 {
-	dr_mode = "peripheral";
+	dr_mode = "otg";
+	usb-role-switch;
+	role-switch-default-mode = "peripheral";
 	maximum-speed = "high-speed";
+};
+
+&usb_1_dwc3_hs {
+	remote-endpoint = <&pm6150_role_switch_in>;
 };
 
 &usb_1_hsphy {
@@ -634,15 +848,25 @@
 				sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
 			};
 		};
+
+		/* The Q6ASM callback and its context are per DSP session. */
+		mm2-dai-link {
+			link-name = "MultiMedia2";
+			cpu {
+				sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>;
+			};
+		};
 	};
 };
 
 &q6asmdai {
 	dai@0 {
 		reg = <0>;
+		direction = <Q6ASM_DAI_RX>;
 	};
 	dai@1 {
 		reg = <1>;
+		direction = <Q6ASM_DAI_TX>;
 	};
 	dai@2 {
 		reg = <2>;
@@ -737,14 +961,15 @@
 		label = "TX";
 		qcom,din-ports = <5>;
 		qcom,dout-ports = <0>;
-		qcom,ports-sinterval-low = /bits/ 8 <0xff 0x01 0x01 0x03 0x03>;
-		qcom,ports-offset1 = /bits/ 8 <0xff 0x01 0x00 0x02 0x00>;
+		qcom,ports-sinterval-low = /bits/ 8 <0xff 0x03 0x03 0x03 0x03>;
+		qcom,ports-offset1 = /bits/ 8 <0xff 0x01 0x02 0x01 0x00>;
 		qcom,ports-offset2 = /bits/ 8 <0xff 0x00 0x00 0x00 0x00>;
 		qcom,ports-block-pack-mode = /bits/ 8 <0xff 0xff 0xff 0xff 0xff>;
 		qcom,ports-hstart = /bits/ 8 <0xff 0xff 0xff 0xff 0xff>;
 		qcom,ports-hstop = /bits/ 8 <0xff 0xff 0xff 0xff 0xff>;
 		qcom,ports-word-length = /bits/ 8 <0xff 0xff 0xff 0xff 0xff>;
 		qcom,ports-block-group-count = /bits/ 8 <0xff 0xff 0xff 0xff 0xff>;
+		qcom,ports-lane-control = /bits/ 8 <0xff 0x00 0x00 0x00 0x00>;
 		#sound-dai-cells = <1>;
 		#address-cells = <2>;
 		#size-cells = <0>;
@@ -872,6 +1097,27 @@
 		function = "gpio";
 		drive-strength = <2>;
 		bias-disable;
+	};
+
+	vib_pwm_active: vib-pwm-active-state {
+		pins = "gpio21";
+		function = "gcc_gp2";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	vib_pwm_suspend: vib-pwm-suspend-state {
+		pins = "gpio21";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	vib_pwm_idconfig: vib-pwm-idconfig-state {
+		pins = "gpio25";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
 	};
 };
 

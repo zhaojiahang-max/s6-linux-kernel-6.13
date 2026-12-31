@@ -432,6 +432,8 @@ patternProperties:
     description: EDIMAX Technology Co., Ltd
   "^edt,.*":
     description: Emerging Display Technologies
+  "^eebbk,.*":
+    description: BBK Education Electronics
   "^ees,.*":
     description: Emtop Embedded Solutions
   "^eeti,.*":

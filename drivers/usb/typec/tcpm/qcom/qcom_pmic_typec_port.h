@@ -26,6 +26,8 @@ struct pmic_typec_port_resources {
 
 extern const struct pmic_typec_port_resources pm8150b_port_res;
 
+void h130_otg_shutdown(struct pmic_typec *tcpm);
+
 int qcom_pmic_typec_port_probe(struct platform_device *pdev,
 			       struct pmic_typec *tcpm,
 			       const struct pmic_typec_port_resources *res,

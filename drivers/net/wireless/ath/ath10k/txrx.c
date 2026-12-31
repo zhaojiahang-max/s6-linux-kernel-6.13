@@ -138,7 +138,17 @@ int ath10k_txrx_tx_unref(struct ath10k_htt *htt,
 	if (txq)
 		status.sta = txq->sta;
 
-	ieee80211_tx_status_ext(htt->ar->hw, &status);
+	/* mac80211 submits connection probes directly through .tx, without
+	 * a TXQ. Look up the station by the 802.11 addresses in this case
+	 * so the MLME sees the actual ACK or failure before its timeout.
+	 * Never interpret a hardware-encapsulated Ethernet frame as Wi-Fi.
+	 */
+	if (!status.sta && !(info->flags & IEEE80211_TX_CTL_HW_80211_ENCAP) &&
+	    msdu->len >= sizeof(struct ieee80211_hdr_3addr) &&
+	    ieee80211_is_any_nullfunc(((struct ieee80211_hdr *)msdu->data)->frame_control))
+		ieee80211_tx_status_skb(ar->hw, msdu);
+	else
+		ieee80211_tx_status_ext(ar->hw, &status);
 
 	rcu_read_unlock();
 

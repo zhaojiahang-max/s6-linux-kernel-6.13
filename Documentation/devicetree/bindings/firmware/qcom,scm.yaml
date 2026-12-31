@@ -102,6 +102,17 @@ properties:
       Phandle to the memory region reserved for the shared memory bridge to TZ.
     maxItems: 1
 
+  qsee-shared-memory:
+    type: object
+    description: Fixed QSEE command and listener buffer reservation.
+    properties:
+      memory-region:
+        description: Phandle to the non-reusable, no-map QSEE shared pool.
+        maxItems: 1
+    required:
+      - memory-region
+    additionalProperties: false
+
   qcom,sdi-enabled:
     description:
       Indicates that the SDI (Secure Debug Image) has been enabled by TZ
@@ -214,6 +225,16 @@ allOf:
     then:
       properties:
         memory-region: false
+
+  - if:
+      not:
+        properties:
+          compatible:
+            contains:
+              const: qcom,scm-sm7150
+    then:
+      properties:
+        qsee-shared-memory: false
 
 required:
   - compatible

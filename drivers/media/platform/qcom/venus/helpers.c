@@ -256,6 +256,13 @@ static int intbufs_set_buffer(struct venus_inst *inst, u32 type)
 
 		buf->type = bufreq.type;
 		buf->size = bufreq.size;
+		if (IS_IRIS1(core) && inst->session_type == VIDC_SESSION_TYPE_ENC) {
+			if (bufreq.size > U32_MAX - (SZ_4K - 1)) {
+				ret = -EOVERFLOW;
+				goto fail;
+			}
+			buf->size = ALIGN(bufreq.size, SZ_4K);
+		}
 		buf->attrs = DMA_ATTR_WRITE_COMBINE |
 			     DMA_ATTR_NO_KERNEL_MAPPING;
 		buf->va = dma_alloc_attrs(dev, buf->size, &buf->da, GFP_KERNEL,

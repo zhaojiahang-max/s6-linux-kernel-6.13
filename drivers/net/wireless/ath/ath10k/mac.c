@@ -1983,7 +1983,7 @@ static int ath10k_mac_vif_setup_ps(struct ath10k_vif *arvif)
 	return 0;
 }
 
-static int ath10k_mac_vif_disable_keepalive(struct ath10k_vif *arvif)
+static int ath10k_mac_vif_set_keepalive(struct ath10k_vif *arvif, u32 interval)
 {
 	struct ath10k *ar = arvif->ar;
 	struct wmi_sta_keepalive_arg arg = {};
@@ -2003,7 +2003,7 @@ static int ath10k_mac_vif_disable_keepalive(struct ath10k_vif *arvif)
 	arg.vdev_id = arvif->vdev_id;
 	arg.enabled = 1;
 	arg.method = WMI_STA_KEEPALIVE_METHOD_NULL_FRAME;
-	arg.interval = WMI_STA_KEEPALIVE_INTERVAL_DISABLE;
+	arg.interval = interval;
 
 	ret = ath10k_wmi_sta_keepalive(ar, &arg);
 	if (ret) {
@@ -3141,6 +3141,17 @@ static void ath10k_bss_assoc(struct ieee80211_hw *hw,
 
 	arvif->is_up = true;
 
+	/* The H130 stock STA profile uses a 30-second NULL keepalive.
+	 * CONNECTION_MONITOR suppresses mac80211's periodic idle poll;
+	 * keep beacon loss and the independent AP probe enabled.
+	 */
+	if (QCA_REV_WCN3990(ar) && of_machine_is_compatible("eebbk,h130") &&
+	    vif->type == NL80211_IFTYPE_STATION && !vif->p2p &&
+	    test_bit(WMI_SERVICE_STA_KEEP_ALIVE, ar->wmi.svc_map) &&
+	    !ath10k_mac_vif_set_keepalive(arvif, 30))
+		ath10k_info(ar, "H130 STA keepalive requested: vdev %u, 30s\n",
+			    arvif->vdev_id);
+
 	ath10k_mac_set_sar_power(ar);
 
 	/* Workaround: Some firmware revisions (tested with qca6174
@@ -3168,6 +3179,11 @@ static void ath10k_bss_disassoc(struct ieee80211_hw *hw,
 
 	ath10k_dbg(ar, ATH10K_DBG_MAC, "mac vdev %i disassoc bssid %pM\n",
 		   arvif->vdev_id, arvif->bssid);
+
+	if (QCA_REV_WCN3990(ar) && of_machine_is_compatible("eebbk,h130") &&
+	    vif->type == NL80211_IFTYPE_STATION && !vif->p2p)
+		ath10k_mac_vif_set_keepalive(arvif,
+					    WMI_STA_KEEPALIVE_INTERVAL_DISABLE);
 
 	ret = ath10k_wmi_vdev_down(ar, arvif->vdev_id);
 	if (ret)
@@ -5711,10 +5727,9 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
 	list_add(&arvif->list, &ar->arvifs);
 	spin_unlock_bh(&ar->data_lock);
 
-	/* It makes no sense to have firmware do keepalives. mac80211 already
-	 * takes care of this with idle connection polling.
-	 */
-	ret = ath10k_mac_vif_disable_keepalive(arvif);
+	/* Disable any firmware default until an association is established. */
+	ret = ath10k_mac_vif_set_keepalive(arvif,
+					  WMI_STA_KEEPALIVE_INTERVAL_DISABLE);
 	if (ret) {
 		ath10k_warn(ar, "failed to disable keepalive on vdev %i: %d\n",
 			    arvif->vdev_id, ret);

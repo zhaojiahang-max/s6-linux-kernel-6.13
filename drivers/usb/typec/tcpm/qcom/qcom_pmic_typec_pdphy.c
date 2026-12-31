@@ -199,7 +199,7 @@ qcom_pmic_typec_pdphy_pd_transmit_signal(struct pmic_typec_pdphy *pmic_typec_pdp
 	else
 		val |= TX_CONTROL_RETRY_COUNT(3);
 
-	if (type == TCPC_TX_CABLE_RESET || type == TCPC_TX_HARD_RESET)
+	if (type == TCPC_TX_CABLE_RESET)
 		val |= TX_CONTROL_FRAME_TYPE(1);
 
 	ret = regmap_write(pmic_typec_pdphy->regmap,
@@ -326,7 +326,7 @@ static int qcom_pmic_typec_pdphy_pd_transmit(struct tcpc_dev *tcpc,
 static void qcom_pmic_typec_pdphy_pd_receive(struct pmic_typec_pdphy *pmic_typec_pdphy)
 {
 	struct device *dev = pmic_typec_pdphy->dev;
-	struct pd_message msg;
+	struct pd_message msg = {};
 	unsigned int size, rx_status;
 	unsigned long flags;
 	int ret;
@@ -340,6 +340,9 @@ static void qcom_pmic_typec_pdphy_pd_receive(struct pmic_typec_pdphy *pmic_typec
 
 	/* Hardware requires +1 of the real read value to be passed */
 	if (size < 1 || size > sizeof(msg.payload) + 1) {
+		regmap_write(pmic_typec_pdphy->regmap,
+			     pmic_typec_pdphy->base + USB_PDPHY_RX_ACKNOWLEDGE_REG, 0);
+		ret = -EMSGSIZE;
 		dev_dbg(dev, "pd_receive: invalid size %d\n", size);
 		goto done;
 	}
@@ -366,6 +369,8 @@ done:
 	spin_unlock_irqrestore(&pmic_typec_pdphy->lock, flags);
 
 	if (!ret) {
+		if ((rx_status & RX_FRAME_TYPE) || size != 2 + pd_header_cnt_le(msg.header) * 4)
+			return;
 		dev_vdbg(dev, "pd_receive: handing %d bytes to tcpm\n", size);
 		tcpm_pd_receive(pmic_typec_pdphy->tcpm_port, &msg, TCPC_TX_SOP);
 	}
@@ -375,11 +380,10 @@ static irqreturn_t qcom_pmic_typec_pdphy_isr(int irq, void *dev_id)
 {
 	struct pmic_typec_pdphy_irq_data *irq_data = dev_id;
 	struct pmic_typec_pdphy *pmic_typec_pdphy = irq_data->pmic_typec_pdphy;
-	struct device *dev = pmic_typec_pdphy->dev;
 
 	switch (irq_data->virq) {
 	case PMIC_PDPHY_SIG_TX_IRQ:
-		dev_err(dev, "isr: tx_sig\n");
+		tcpm_pd_transmit_complete(pmic_typec_pdphy->tcpm_port, TCPC_TX_SUCCESS);
 		break;
 	case PMIC_PDPHY_SIG_RX_IRQ:
 		schedule_work(&pmic_typec_pdphy->reset_work);
@@ -542,6 +546,7 @@ static void qcom_pmic_typec_pdphy_stop(struct pmic_typec *tcpm)
 
 	for (i = 0; i < pmic_typec_pdphy->nr_irqs; i++)
 		disable_irq(pmic_typec_pdphy->irq_data[i].irq);
+	cancel_work_sync(&pmic_typec_pdphy->reset_work);
 
 	qcom_pmic_typec_pdphy_reset_on(pmic_typec_pdphy);
 

@@ -621,3 +621,88 @@ const struct csiphy_hw_ops csiphy_ops_3ph_1_0 = {
 	.lanes_disable = csiphy_lanes_disable,
 	.isr = csiphy_isr,
 };
+
+/* SM7150: v1.2 two-phase sequence, non-combo with four data lanes.
+ * Register values follow the H130 cam_csiphy_1_2_hwreg.h tables.
+ */
+static void csiphy_reset_1_2(struct csiphy_device *phy)
+{
+	void __iomem *base = phy->base;
+
+	writel(0, base + 0x814);
+	fsleep(5000);
+	writel(0, base + 0x818);
+	writel(0, base + 0x81c);
+	writel(1, base + 0x800);
+	fsleep(1000);
+	writel(0, base + 0x800);
+}
+
+static void csiphy_lane_1_2(void __iomem *base, u32 offset, u32 aux,
+			    u8 settle, bool clock)
+{
+	void __iomem *lane = base + offset;
+
+	writel(0x00, lane + 0x30);
+	writel(0x00, base + aux + 0x04);
+	writel(0x00, base + aux + 0x10);
+	writel(0x0f, base + aux);
+	writel(0x06, base + aux + 0x08);
+	writel(0x07, base + aux + 0x04);
+	writel(0x01, lane + 0x2c);
+	writel(0x0f, lane + 0x34);
+	writel(0x50, lane + 0x10);
+	writel(0x0a, lane + 0x1c);
+	writel(0x60, lane + 0x14);
+	writel(clock ? 0x04 : 0x00, lane + 0x28);
+	writel(0xb8, lane + 0x3c);
+	writel(clock ? 0x80 : 0x91, lane);
+	writel(0x0c, lane + 0x04);
+	writel(0x00, lane + 0x20);
+	writel(settle, lane + 0x08);
+	if (clock)
+		writel(0xff, lane + 0x0c);
+	writel(0x52, lane + 0x10);
+	writel(clock ? 0x1f : 0xfe, lane + 0x38);
+	if (!clock) {
+		writel(0xc0, lane + 0x5c);
+		writel(0x0d, lane + 0x60);
+	}
+	writel(0x02, base + 0x800);
+}
+
+static void csiphy_lanes_enable_1_2(struct csiphy_device *phy,
+				    struct csiphy_config *cfg,
+				    s64 link_freq, u8 lane_mask)
+{
+	void __iomem *base = phy->base;
+	u8 settle = csiphy_settle_cnt_calc(link_freq, phy->timer_clk_rate);
+	int i;
+
+	writel(0xd5, base + 0x814);
+	writel(0x01, base + 0x818);
+	writel(0x52, base + 0x81c);
+	writel(0x03, base + 0x800);
+	fsleep(1000);
+	writel(0x02, base + 0x800);
+	csiphy_lane_1_2(base, 0x000, 0x900, settle, false);
+	csiphy_lane_1_2(base, 0x700, 0xc80, settle, true);
+	for (i = 1; i < 4; ++i)
+		csiphy_lane_1_2(base, i * 0x200, 0x900 + i * 0x100, settle, false);
+	for (i = 0; i < 11; ++i)
+		writel(0, base + 0x82c + i * 4);
+}
+
+static void csiphy_lanes_disable_1_2(struct csiphy_device *phy, struct csiphy_config *cfg)
+{
+	csiphy_reset_1_2(phy);
+}
+
+const struct csiphy_hw_ops csiphy_ops_3ph_1_2 = {
+	.get_lane_mask = csiphy_get_lane_mask,
+	.hw_version_read = csiphy_hw_version_read,
+	.reset = csiphy_reset_1_2,
+	.lanes_enable = csiphy_lanes_enable_1_2,
+	.lanes_disable = csiphy_lanes_disable_1_2,
+	.isr = csiphy_isr,
+};

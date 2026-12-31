@@ -3,6 +3,7 @@
  * Copyright (c) 2024, Danila Tikhonov <danila@jiaxyga.com>
  */
 
+#include <linux/devm-helpers.h>
 #include <linux/iio/consumer.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
@@ -13,6 +14,8 @@
 #include <linux/platform_device.h>
 #include <linux/power_supply.h>
 #include <linux/regmap.h>
+#include <linux/unaligned.h>
+#include <linux/workqueue.h>
 
 /* BATT offsets */
 #define QG_S2_NORMAL_AVG_V_DATA0_REG	0x80 /* 2-byte 0x80-0x81 */
@@ -30,11 +33,24 @@ struct qcom_qg_chip {
 	unsigned int base;
 
 	struct iio_channel *batt_therm_chan;
+	struct iio_channel *usb_vbus, *usb_ibus;
 
 	struct nvmem_device *sdam;
 
 	struct power_supply *batt_psy;
 	struct power_supply_battery_info *batt_info;
+	struct power_supply *usb;
+	struct delayed_work poll;
+	struct mutex sample_lock;
+	s64 charge_uas;
+	u64 last_sample_ms;
+	int full_uah;
+	int ibat_lsb;
+	int last_online;
+	int last_status;
+	int last_health;
+	int last_soc;
+	bool h130;
 };
 
 static int qcom_qg_get_current(struct qcom_qg_chip *chip, u8 offset, int *val)
@@ -50,7 +66,7 @@ static int qcom_qg_get_current(struct qcom_qg_chip *chip, u8 offset, int *val)
 	}
 
 	temp = (s16)(readval[1] << 8 | readval[0]);
-	*val = div_s64((s64)temp * 152588, 1000);
+	*val = div_s64((s64)temp * chip->ibat_lsb, 1000);
 
 	return 0;
 }
@@ -100,6 +116,8 @@ static int qcom_qg_get_capacity(struct qcom_qg_chip *chip, int *val)
 	return 0;
 }
 
+#include "qcom_qg_h130.h"
+
 static enum power_supply_property qcom_qg_props[] = {
 	POWER_SUPPLY_PROP_STATUS,
 	POWER_SUPPLY_PROP_TECHNOLOGY,
@@ -121,8 +139,50 @@ static int qcom_qg_get_property(struct power_supply *psy,
 				union power_supply_propval *val)
 {
 	struct qcom_qg_chip *chip = power_supply_get_drvdata(psy);
+	unsigned int reg;
 	int ret;
 
+	if (chip->h130) {
+		switch (psp) {
+		case POWER_SUPPLY_PROP_STATUS:
+			ret = h130_status(chip);
+			break;
+		case POWER_SUPPLY_PROP_HEALTH:
+			ret = h130_health(chip);
+			break;
+		case POWER_SUPPLY_PROP_PRESENT:
+			ret = regmap_read(chip->regmap, chip->base + 0x10, &reg);
+			if (ret)
+				return ret;
+			ret = !(reg & BIT(0));
+			break;
+		case POWER_SUPPLY_PROP_TEMP:
+			return h130_temp(chip, &val->intval);
+		case POWER_SUPPLY_PROP_CURRENT_NOW:
+		case POWER_SUPPLY_PROP_CURRENT_AVG:
+			ret = qcom_qg_get_current(chip, psp == POWER_SUPPLY_PROP_CURRENT_NOW ?
+						  H130_QG_LAST_BURST_I : QG_S2_NORMAL_AVG_I_DATA0_REG,
+						  &val->intval);
+			if (!ret)
+				val->intval = -val->intval;
+			return ret;
+		case POWER_SUPPLY_PROP_CHARGE_FULL:
+			ret = chip->full_uah;
+			break;
+		case POWER_SUPPLY_PROP_CHARGE_COUNTER:
+		case POWER_SUPPLY_PROP_CAPACITY:
+			ret = h130_charge(chip, psp == POWER_SUPPLY_PROP_CAPACITY);
+			break;
+		default:
+			goto common;
+		}
+		if (ret < 0)
+			return ret;
+		val->intval = ret;
+		return 0;
+	}
+
+common:
 	switch (psp) {
 	case POWER_SUPPLY_PROP_STATUS:
 		val->intval = POWER_SUPPLY_STATUS_UNKNOWN;
@@ -202,6 +262,31 @@ static struct power_supply_desc batt_psy_desc = {
 	.get_property = qcom_qg_get_property,
 };
 
+/* Design parameters are served by the power supply core's simple-battery. */
+static const enum power_supply_property h130_props[] = {
+	POWER_SUPPLY_PROP_STATUS,
+	POWER_SUPPLY_PROP_PRESENT,
+	POWER_SUPPLY_PROP_HEALTH,
+	POWER_SUPPLY_PROP_TECHNOLOGY,
+	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+	POWER_SUPPLY_PROP_VOLTAGE_AVG,
+	POWER_SUPPLY_PROP_VOLTAGE_OCV,
+	POWER_SUPPLY_PROP_CURRENT_NOW,
+	POWER_SUPPLY_PROP_CURRENT_AVG,
+	POWER_SUPPLY_PROP_CHARGE_FULL,
+	POWER_SUPPLY_PROP_CHARGE_COUNTER,
+	POWER_SUPPLY_PROP_CAPACITY,
+	POWER_SUPPLY_PROP_TEMP,
+};
+
+static const struct power_supply_desc h130_batt_desc = {
+	.name = "battery",
+	.type = POWER_SUPPLY_TYPE_BATTERY,
+	.properties = h130_props,
+	.num_properties = ARRAY_SIZE(h130_props),
+	.get_property = qcom_qg_get_property,
+};
+
 static int qcom_qg_probe(struct platform_device *pdev)
 {
 	struct qcom_qg_chip *chip;
@@ -213,6 +298,8 @@ static int qcom_qg_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	chip->dev = &pdev->dev;
+	chip->ibat_lsb = 152588;
+	chip->h130 = of_machine_is_compatible("eebbk,h130");
 
 	/* Regmap */
 	chip->regmap = dev_get_regmap(chip->dev->parent, NULL);
@@ -240,15 +327,41 @@ static int qcom_qg_probe(struct platform_device *pdev)
 
 	psy_cfg.drv_data = chip;
 	psy_cfg.of_node = chip->dev->of_node;
+	if (chip->h130) {
+		if (device_property_match_string(chip->dev, "io-channel-names", "usb-vbus") >= 0) {
+			chip->usb_vbus = devm_iio_channel_get(chip->dev, "usb-vbus");
+			if (IS_ERR(chip->usb_vbus))
+				return dev_err_probe(chip->dev, PTR_ERR(chip->usb_vbus), "VBUS ADC\n");
+			chip->usb_ibus = devm_iio_channel_get(chip->dev, "usb-ibus");
+			if (IS_ERR(chip->usb_ibus))
+				return dev_err_probe(chip->dev, PTR_ERR(chip->usb_ibus), "IBUS ADC\n");
+		}
+		ret = h130_init_gauge(chip);
+		if (ret)
+			return dev_err_probe(chip->dev, ret, "Cannot read H130 gauge\n");
+		chip->usb = devm_power_supply_register(chip->dev, &h130_usb_desc, &psy_cfg);
+		if (IS_ERR(chip->usb))
+			return dev_err_probe(chip->dev, PTR_ERR(chip->usb), "USB input\n");
+	}
 
 	/* Power supply */
 	chip->batt_psy =
-		devm_power_supply_register(chip->dev, &batt_psy_desc, &psy_cfg);
+		devm_power_supply_register(chip->dev,
+					   chip->h130 ? &h130_batt_desc : &batt_psy_desc,
+					   &psy_cfg);
 	if (IS_ERR(chip->batt_psy))
 		return dev_err_probe(chip->dev, PTR_ERR(chip->batt_psy),
 				     "Failed to register power supply\n");
 
 	/* Battery info */
+	if (chip->h130) {
+		platform_set_drvdata(pdev, chip);
+		ret = devm_delayed_work_autocancel(chip->dev, &chip->poll, h130_poll);
+		if (ret)
+			return ret;
+		queue_delayed_work(system_freezable_wq, &chip->poll, HZ);
+		return 0;
+	}
 	ret = power_supply_get_battery_info(chip->batt_psy, &chip->batt_info);
 	if (ret)
 		return dev_err_probe(chip->dev, ret,

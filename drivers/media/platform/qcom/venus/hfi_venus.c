@@ -123,6 +123,7 @@ struct venus_hfi_device {
 	struct completion pwr_collapse_prep;
 	struct completion release_resource;
 	struct mem_desc ifaceq_table;
+	struct mem_desc dsp_table;
 	struct mem_desc sfr;
 	struct iface_queue queues[IFACEQ_NUM];
 	u8 pkt_buf[IFACEQ_VAR_HUGE_PKT_SIZE];
@@ -467,6 +468,10 @@ static int venus_boot_core(struct venus_hfi_device *hdev)
 		mask_val = readl(wrapper_base + WRAPPER_INTR_MASK);
 		mask_val &= ~(WRAPPER_INTR_MASK_A2HWD_BASK_V6 |
 			      WRAPPER_INTR_MASK_A2HCPU_MASK);
+	} else if (IS_IRIS1(hdev->core)) {
+		mask_val = readl(wrapper_base + WRAPPER_INTR_MASK);
+		mask_val &= ~(WRAPPER_INTR_MASK_A2HWD_BASK |
+			      WRAPPER_INTR_MASK_A2HCPU_MASK);
 	} else {
 		mask_val = WRAPPER_INTR_MASK_A2HVCODEC_MASK;
 	}
@@ -528,6 +533,14 @@ static int venus_run(struct venus_hfi_device *hdev)
 	 * Re-program all of the registers that get reset as a result of
 	 * regulator_disable() and _enable()
 	 */
+	if (IS_IRIS1(hdev->core)) {
+		/* VPU5 has an independent DSP queue window. */
+		writel(0, hdev->core->wrapper_base + WRAPPER_CPU_CGC_DIS);
+		writel(0, hdev->core->wrapper_base + WRAPPER_CPU_CLOCK_CONFIG);
+		writel(hdev->dsp_table.da, cpu_cs_base + 0x34);
+		writel(hdev->dsp_table.da, cpu_cs_base + 0x38);
+		writel(SHARED_QSIZE, cpu_cs_base + 0x3c);
+	}
 	venus_set_registers(hdev);
 
 	writel(hdev->ifaceq_table.da, cpu_cs_base + UC_REGION_ADDR);
@@ -591,6 +604,11 @@ skip_aon_mvp_noc:
 		}
 		return 0;
 	}
+
+	/* IRIS1 follows PC_READY and SCM suspend. The AR50 AXI halt
+	 * handshake is not part of its runtime suspend sequence. */
+	if (IS_IRIS1(hdev->core))
+		return 0;
 
 	if (IS_V4(hdev->core)) {
 		val = readl(wrapper_base + WRAPPER_CPU_AXI_HALT);
@@ -760,12 +778,89 @@ static void venus_set_qhdr_defaults(struct hfi_queue_header *qhdr)
 	qhdr->write_idx = 0;
 }
 
+/* Match VPU5 HFI offsets. Leave the downstream host cookie empty. */
+struct iris1_table {
+	struct hfi_queue_table_header hdr;
+	u64 reserved;
+	char name[256];
+	struct hfi_queue_header q[IFACEQ_NUM];
+};
+
+static void iris1_init_queues(struct venus_hfi_device *hdev)
+{
+	struct mem_desc *windows[] = { &hdev->ifaceq_table, &hdev->dsp_table };
+	unsigned int i, w;
+
+	BUILD_BUG_ON(sizeof(struct iris1_table) != 456);
+	BUILD_BUG_ON(sizeof(struct iris1_table) + IFACEQ_NUM * IFACEQ_QUEUE_SIZE >
+		     SHARED_QSIZE - ALIGNED_SFR_SIZE - ALIGNED_QDSS_SIZE);
+	for (w = 0; w < ARRAY_SIZE(windows); w++) {
+		struct mem_desc *d = windows[w];
+		struct iris1_table *t = d->kva;
+
+		memset(t, 0, sizeof(*t));
+		t->hdr.size = sizeof(*t);
+		t->hdr.qhdr0_offset = offsetof(struct iris1_table, q);
+		t->hdr.qhdr_size = sizeof(t->q[0]);
+		t->hdr.num_q = IFACEQ_NUM;
+		t->hdr.num_active_q = IFACEQ_NUM;
+		strscpy(t->name, "msm_v4l2_vidc", sizeof(t->name));
+		for (i = 0; i < IFACEQ_NUM; i++) {
+			struct hfi_queue_header *h = &t->q[i];
+			u32 off = sizeof(*t) + i * IFACEQ_QUEUE_SIZE;
+
+			venus_set_qhdr_defaults(h);
+			h->type |= i;
+			h->start_addr = d->da + off;
+			h->rx_req = i != IFACEQ_DBG_IDX;
+			if (!w) {
+				hdev->queues[i].qhdr = h;
+				hdev->queues[i].qmem.kva = d->kva + off;
+				hdev->queues[i].qmem.da = d->da + off;
+				hdev->queues[i].qmem.size = IFACEQ_QUEUE_SIZE;
+			}
+		}
+	}
+	((struct hfi_sfr *)hdev->sfr.kva)->buf_size = ALIGNED_SFR_SIZE;
+	wmb();
+}
+
+static int iris1_alloc_queues(struct venus_hfi_device *hdev)
+{
+	struct mem_desc *d = &hdev->ifaceq_table;
+	u32 off = SHARED_QSIZE - ALIGNED_SFR_SIZE - ALIGNED_QDSS_SIZE;
+	int ret;
+
+	ret = venus_alloc(hdev, d, SHARED_QSIZE);
+	if (ret)
+		return ret;
+	ret = venus_alloc(hdev, &hdev->dsp_table, SHARED_QSIZE);
+	if (ret) {
+		venus_free(hdev, d);
+		return ret;
+	}
+	if (d->da < hdev->core->res->cp_size || hdev->dsp_table.da < hdev->core->res->cp_size ||
+	    !IS_ALIGNED(d->da, SZ_1M) || !IS_ALIGNED(hdev->dsp_table.da, SZ_1M)) {
+		venus_free(hdev, &hdev->dsp_table);
+		venus_free(hdev, d);
+		return -ERANGE;
+	}
+	hdev->sfr.kva = d->kva + off;
+	hdev->sfr.da = d->da + off;
+	hdev->sfr.size = ALIGNED_SFR_SIZE;
+	iris1_init_queues(hdev);
+	return 0;
+}
+
 static void venus_interface_queues_release(struct venus_hfi_device *hdev)
 {
 	mutex_lock(&hdev->lock);
 
 	venus_free(hdev, &hdev->ifaceq_table);
-	venus_free(hdev, &hdev->sfr);
+	if (IS_IRIS1(hdev->core))
+		venus_free(hdev, &hdev->dsp_table);
+	else
+		venus_free(hdev, &hdev->sfr);
 
 	memset(hdev->queues, 0, sizeof(hdev->queues));
 	memset(&hdev->ifaceq_table, 0, sizeof(hdev->ifaceq_table));
@@ -783,6 +878,9 @@ static int venus_interface_queues_init(struct venus_hfi_device *hdev)
 	unsigned int offset;
 	unsigned int i;
 	int ret;
+
+	if (IS_IRIS1(hdev->core))
+		return iris1_alloc_queues(hdev);
 
 	ret = venus_alloc(hdev, &desc, ALIGNED_QUEUE_SIZE);
 	if (ret)
@@ -1594,8 +1692,13 @@ static int venus_suspend_3xx(struct venus_core *core)
 	 * 3. Check for WFI and PC_READY bits.
 	 */
 	ret = readx_poll_timeout(venus_cpu_and_video_core_idle, hdev, val, val,
-				 1500, 100 * 1500);
+				 1500, IS_IRIS1(core) ? 2000000 : 150000);
 	if (ret) {
+		venus_flush_debug_queue(hdev);
+		if (IS_IRIS1(core))
+			dev_err(dev, "IRIS1 idle: cpu=%#x ctrl=%#x initial=%#x\n",
+				readl(core->wrapper_base + WRAPPER_CPU_STATUS),
+				readl(cpu_cs_base + CPU_CS_SCIACMDARG0), ctrl_status);
 		dev_err(dev, "wait for cpu and video core idle fail (%d)\n", ret);
 		return ret;
 	}
@@ -1716,6 +1819,12 @@ void venus_hfi_queues_reinit(struct venus_core *core)
 	unsigned int i;
 
 	mutex_lock(&hdev->lock);
+	if (IS_IRIS1(core)) {
+		iris1_init_queues(hdev);
+		mutex_unlock(&hdev->lock);
+		return;
+	}
+
 
 	for (i = 0; i < IFACEQ_NUM; i++) {
 		queue = &hdev->queues[i];

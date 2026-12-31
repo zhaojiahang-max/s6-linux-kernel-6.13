@@ -412,7 +412,7 @@ static int vcodec_control_v4(struct venus_core *core, u32 coreid, bool enable)
 	u32 val;
 	int ret;
 
-	if (IS_V6(core))
+	if (IS_V6(core) || IS_IRIS1(core))
 		return dev_pm_genpd_set_hwmode(core->pmdomains->pd_devs[coreid], !enable);
 	else if (coreid == VIDC_CORE_ID_1) {
 		ctrl = core->wrapper_base + WRAPPER_VCODEC0_MMCC_POWER_CONTROL;
@@ -450,7 +450,7 @@ static int poweroff_coreid(struct venus_core *core, unsigned int coreid_mask)
 
 		vcodec_clks_disable(core, core->vcodec0_clks);
 
-		if (!IS_V6(core)) {
+		if (!(IS_V6(core) || IS_IRIS1(core))) {
 			ret = vcodec_control_v4(core, VIDC_CORE_ID_1, false);
 			if (ret)
 				return ret;
@@ -468,7 +468,7 @@ static int poweroff_coreid(struct venus_core *core, unsigned int coreid_mask)
 
 		vcodec_clks_disable(core, core->vcodec1_clks);
 
-		if (!IS_V6(core)) {
+		if (!(IS_V6(core) || IS_IRIS1(core))) {
 			ret = vcodec_control_v4(core, VIDC_CORE_ID_2, false);
 			if (ret)
 				return ret;
@@ -482,6 +482,34 @@ static int poweroff_coreid(struct venus_core *core, unsigned int coreid_mask)
 	return 0;
 }
 
+static int iris1_power_on(struct venus_core *core)
+{
+	struct device **pd = core->pmdomains->pd_devs;
+	struct clk **clks[] = { core->vcodec0_clks, core->vcodec1_clks };
+	int i, ret;
+
+	for (i = 0; i < 2; i++) {
+		ret = pm_runtime_resume_and_get(pd[i + 1]);
+		if (ret < 0)
+			goto unwind;
+		ret = vcodec_clks_enable(core, clks[i]);
+		if (ret)
+			goto put;
+		ret = vcodec_control_v4(core, i + 1, false);
+		if (ret < 0) {
+			vcodec_clks_disable(core, clks[i]);
+			goto put;
+		}
+	}
+	return 0;
+put:
+	pm_runtime_put_sync(pd[i + 1]);
+unwind:
+	if (i)
+		poweroff_coreid(core, VIDC_CORE_ID_1);
+	return ret;
+}
+
 static int poweron_coreid(struct venus_core *core, unsigned int coreid_mask)
 {
 	int ret;
@@ -491,7 +519,7 @@ static int poweron_coreid(struct venus_core *core, unsigned int coreid_mask)
 		if (ret < 0)
 			return ret;
 
-		if (!IS_V6(core)) {
+		if (!(IS_V6(core) || IS_IRIS1(core))) {
 			ret = vcodec_control_v4(core, VIDC_CORE_ID_1, true);
 			if (ret)
 				return ret;
@@ -511,7 +539,7 @@ static int poweron_coreid(struct venus_core *core, unsigned int coreid_mask)
 		if (ret < 0)
 			return ret;
 
-		if (!IS_V6(core)) {
+		if (!(IS_V6(core) || IS_IRIS1(core))) {
 			ret = vcodec_control_v4(core, VIDC_CORE_ID_2, true);
 			if (ret)
 				return ret;
@@ -710,7 +738,7 @@ static int acquire_core(struct venus_inst *inst)
 		coreid_mask |= VIDC_CORE_ID_2;
 	}
 
-	return poweron_coreid(core, coreid_mask);
+	return IS_IRIS1(core) ? 0 : poweron_coreid(core, coreid_mask);
 }
 
 static int release_core(struct venus_inst *inst)
@@ -736,7 +764,7 @@ static int release_core(struct venus_inst *inst)
 		coreid_mask |= VIDC_CORE_ID_2;
 	}
 
-	ret = poweroff_coreid(core, coreid_mask);
+	ret = IS_IRIS1(core) ? 0 : poweroff_coreid(core, coreid_mask);
 	if (ret)
 		return ret;
 
@@ -1018,9 +1046,19 @@ static int core_power_v4(struct venus_core *core, int on)
 		}
 
 		ret = core_clks_enable(core);
+		if (!ret && IS_IRIS1(core)) {
+			ret = iris1_power_on(core);
+			if (ret)
+				core_clks_disable(core);
+		}
 		if (ret < 0 && pmctrl)
 			pm_runtime_put_sync(pmctrl);
 	} else {
+		if (IS_IRIS1(core)) {
+			ret = poweroff_coreid(core, VIDC_CORE_ID_3);
+			if (ret)
+				return ret;
+		}
 		/* Drop the performance state vote */
 		if (core->opp_pmdomain)
 			dev_pm_opp_set_rate(dev, 0);

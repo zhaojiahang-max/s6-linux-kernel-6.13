@@ -5039,7 +5039,17 @@ static const struct address_space_operations shmem_aops = {
 	.error_remove_folio = shmem_error_remove_folio,
 };
 
+#ifdef CONFIG_ANDROID_MEMFD_ASHMEM
+#include "memfd-ashmem.h"
+#endif
+
 static const struct file_operations shmem_file_operations = {
+#ifdef CONFIG_ANDROID_MEMFD_ASHMEM
+	.unlocked_ioctl	= shmem_ashmem_ioctl,
+#ifdef CONFIG_COMPAT
+	.compat_ioctl	= shmem_ashmem_ioctl,
+#endif
+#endif
 	.mmap		= shmem_mmap,
 	.open		= shmem_file_open,
 	.get_unmapped_area = shmem_get_unmapped_area,

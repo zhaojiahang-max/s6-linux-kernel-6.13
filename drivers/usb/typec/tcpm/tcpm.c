@@ -3307,6 +3307,9 @@ static void tcpm_pd_ctrl_request(struct tcpm_port *port,
 						       port->req_current_limit,
 						       port->req_supply_voltage);
 				port->explicit_contract = true;
+				if (port->tcpc->sink_ready)
+					port->tcpc->sink_ready(port->tcpc, port->req_current_limit,
+							       port->req_supply_voltage);
 				tcpm_set_auto_vbus_discharge_threshold(port,
 								       TYPEC_PWR_MODE_PD,
 								       port->pps_data.active,
@@ -3424,6 +3427,11 @@ static void tcpm_pd_ctrl_request(struct tcpm_port *port,
 	case PD_CTRL_ACCEPT:
 		switch (port->state) {
 		case SNK_NEGOTIATE_CAPABILITIES:
+			if (port->tcpc->sink_accepted &&
+			    port->tcpc->sink_accepted(port->tcpc, port->req_supply_voltage)) {
+				tcpm_set_state(port, ERROR_RECOVERY, 0);
+				break;
+			}
 			port->pps_data.active = false;
 			tcpm_set_state(port, SNK_TRANSITION_SINK, 0);
 			break;
@@ -3879,6 +3887,9 @@ static int tcpm_pd_select_pdo(struct tcpm_port *port, int *sink_pdo,
 		u32 pdo = port->source_caps[i];
 		enum pd_pdo_type type = pdo_type(pdo);
 
+		if (port->tcpc->sink_pdo_ok && !port->tcpc->sink_pdo_ok(port->tcpc, pdo))
+			continue;
+
 		switch (type) {
 		case PDO_TYPE_FIXED:
 			max_src_mv = pdo_fixed_voltage(pdo);
@@ -4092,6 +4103,13 @@ static int tcpm_pd_send_request(struct tcpm_port *port)
 	ret = tcpm_pd_build_request(port, &rdo);
 	if (ret < 0)
 		return ret;
+
+	if (port->tcpc->sink_prepare) {
+		ret = port->tcpc->sink_prepare(port->tcpc, port->req_current_limit,
+					       port->req_supply_voltage);
+		if (ret)
+			return ret;
+	}
 
 	/*
 	 * Relax the threshold as voltage will be adjusted after Accept Message plus tSrcTransition.
@@ -4421,6 +4439,8 @@ static void tcpm_reset_port(struct tcpm_port *port)
 	port->tcpc->set_pd_rx(port->tcpc, false);
 	tcpm_init_vbus(port);	/* also disables charging */
 	tcpm_init_vconn(port);
+	if (port->tcpc->sink_ready)
+		port->tcpc->sink_ready(port->tcpc, 0, 0);
 	tcpm_set_current_limit(port, 0, 0);
 	tcpm_set_polarity(port, TYPEC_POLARITY_CC1);
 	tcpm_mux_set(port, TYPEC_STATE_SAFE, USB_ROLE_NONE,
@@ -5256,6 +5276,8 @@ static void run_state_machine(struct tcpm_port *port)
 		if (port->tcpc->enable_frs)
 			port->tcpc->enable_frs(port->tcpc, false);
 		port->hard_reset_count++;
+		if (port->tcpc->sink_ready)
+			port->tcpc->sink_ready(port->tcpc, 0, 0);
 		port->tcpc->set_pd_rx(port->tcpc, false);
 		tcpm_unregister_altmodes(port);
 		port->nr_sink_caps = 0;
@@ -5992,6 +6014,10 @@ static void _tcpm_pd_vbus_on(struct tcpm_port *port)
 	switch (port->state) {
 	case SNK_TRANSITION_SINK_VBUS:
 		port->explicit_contract = true;
+		if (port->tcpc->sink_ready) {
+			tcpm_set_current_limit(port, port->req_current_limit, port->req_supply_voltage);
+			port->tcpc->sink_ready(port->tcpc, port->req_current_limit, port->req_supply_voltage);
+		}
 		tcpm_set_state(port, SNK_READY, 0);
 		break;
 	case SNK_DISCOVERY:
@@ -6074,6 +6100,8 @@ static void _tcpm_pd_vbus_off(struct tcpm_port *port)
 	tcpm_log_force(port, "VBUS off");
 	port->vbus_present = false;
 	port->vbus_never_low = false;
+	if (port->tcpc->sink_ready && port->pwr_role == TYPEC_SINK)
+		port->tcpc->sink_ready(port->tcpc, 0, 0);
 	switch (port->state) {
 	case SNK_HARD_RESET_SINK_OFF:
 		tcpm_set_state(port, SNK_HARD_RESET_WAIT_VBUS, 0);
@@ -7009,6 +7037,37 @@ static const struct typec_operations tcpm_ops = {
 	.pd_get = tcpm_pd_get,
 	.pd_set = tcpm_pd_set
 };
+
+/* Re-evaluate a policy-filtered fixed PDO from a running explicit sink
+ * contract. This never fabricates a PDO or bypasses PD3 collision avoidance.
+ * Invoked by policy work, never from the in-lock TCPC callbacks. */
+int tcpm_sink_refresh_fixed(struct tcpm_port *port, unsigned int mv, unsigned int min_ma)
+{
+	int i, ret = -EAGAIN;
+
+	mutex_lock(&port->lock);
+	if (!port->attached || !port->explicit_contract || !port->pd_capable ||
+	    port->pwr_role != TYPEC_SINK || !port->vbus_present || port->pps_data.active ||
+	    port->state != SNK_READY || port->ams != NONE_AMS || !port->tcpc->sink_pdo_ok)
+		goto out;
+	ret = -ENODATA;
+	for (i = 0; i < port->nr_source_caps; i++) {
+		u32 pdo = port->source_caps[i];
+
+		if (pdo_type(pdo) != PDO_TYPE_FIXED || pdo_fixed_voltage(pdo) != mv ||
+		    pdo_max_current(pdo) < min_ma || !port->tcpc->sink_pdo_ok(port->tcpc, pdo))
+			continue;
+		port->upcoming_state = SNK_NEGOTIATE_CAPABILITIES;
+		ret = tcpm_ams_start(port, POWER_NEGOTIATION);
+		if (ret)
+			port->upcoming_state = INVALID_STATE;
+		break;
+	}
+out:
+	mutex_unlock(&port->lock);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(tcpm_sink_refresh_fixed);
 
 void tcpm_tcpc_reset(struct tcpm_port *port)
 {

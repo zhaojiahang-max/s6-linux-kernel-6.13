@@ -279,6 +279,21 @@ static int csiphy_stream_on(struct csiphy_device *csiphy)
 			"Cannot get CSI2 transmitter's link frequency\n");
 		return -EINVAL;
 	}
+	if (csiphy->camss->res->version == CAMSS_7150) {
+		struct csiphy_lanes_cfg *lanes = &cfg->csi2->lane_cfg;
+		unsigned int i;
+
+		if (cfg->combo_mode || cfg->csid_id || num_lanes != 4 ||
+		    lanes->clk.pos != 7 || lanes->clk.pol ||
+		    (csiphy->id == 0 ? (link_freq != 284000000 && link_freq != 600000000) :
+		     (csiphy->id != 2 || (link_freq != 378000000 && link_freq != 786000000))) ||
+		    csiphy->timer_clk_rate != 300000000 ||
+		    bpp != 10)
+			return -EINVAL;
+		for (i = 0; i < num_lanes; i++)
+			if (lanes->data[i].pos != i || lanes->data[i].pol)
+				return -EINVAL;
+	}
 
 	if (csiphy->base_clk_mux) {
 		val = readl_relaxed(csiphy->base_clk_mux);
@@ -671,7 +686,7 @@ int msm_csiphy_subdev_init(struct camss *camss,
 		for (j = 0; j < clock->nfreqs; j++)
 			clock->freq[j] = res->clock_rate[i][j];
 
-		for (k = 0; k < camss->res->csiphy_num; k++) {
+		for (k = 0; k < (camss->res->version == CAMSS_7150 ? 3 : camss->res->csiphy_num); k++) {
 			csiphy->rate_set[i] = csiphy_match_clock_name(clock->name,
 								      "csiphy%d_timer", k);
 			if (csiphy->rate_set[i])

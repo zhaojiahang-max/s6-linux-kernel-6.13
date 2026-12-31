@@ -160,6 +160,21 @@ struct drm_panel_follower_funcs {
 	 * Called before the panel is powered off.
 	 */
 	int (*panel_unpreparing)(struct drm_panel_follower *follower);
+
+	/**
+	 * @panel_enabled:
+	 *
+	 * Optional notification after Display On. Also called for followers
+	 * registered while the panel is already enabled.
+	 */
+	void (*panel_enabled)(struct drm_panel_follower *follower);
+
+	/**
+	 * @panel_disabling:
+	 *
+	 * Optional notification before Display Off or removal while enabled.
+	 */
+	void (*panel_disabling)(struct drm_panel_follower *follower);
 };
 
 struct drm_panel_follower {

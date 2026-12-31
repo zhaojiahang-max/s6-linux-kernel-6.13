@@ -10,6 +10,7 @@ struct pmic_typec {
 	struct device		*dev;
 	struct tcpm_port	*tcpm_port;
 	struct tcpc_dev		tcpc;
+	struct h130_sink	*board_sink;
 	struct pmic_typec_pdphy	*pmic_typec_pdphy;
 	struct pmic_typec_port	*pmic_typec_port;
 
@@ -21,6 +22,11 @@ struct pmic_typec {
 			  struct tcpm_port *tcpm_port);
 	void (*port_stop)(struct pmic_typec *tcpm);
 };
+
+int h130_sink_init(struct pmic_typec *tcpm, struct regmap *regmap);
+void h130_sink_stop(struct pmic_typec *tcpm);
+int h130_sink_suspend(struct device *dev);
+int h130_sink_resume(struct device *dev);
 
 #define tcpc_to_tcpm(_tcpc_) container_of(_tcpc_, struct pmic_typec, tcpc)
 

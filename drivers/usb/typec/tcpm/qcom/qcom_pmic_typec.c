@@ -41,7 +41,7 @@ static int qcom_pmic_typec_probe(struct platform_device *pdev)
 	struct device_node *np = dev->of_node;
 	const struct pmic_typec_resources *res;
 	struct regmap *regmap;
-	struct auxiliary_device *bridge_dev;
+	struct auxiliary_device *bridge_dev = NULL;
 	u32 base;
 	int ret;
 
@@ -65,6 +65,15 @@ static int qcom_pmic_typec_probe(struct platform_device *pdev)
 	ret = of_property_read_u32_index(np, "reg", 0, &base);
 	if (ret)
 		return ret;
+
+	if (of_property_read_bool(np, "eebbk,h130-pd-sink")) {
+		if (!of_machine_is_compatible("eebbk,h130") || base != 0x1500 || !res->pdphy_res ||
+		    !of_device_is_compatible(np, "qcom,pm6150-typec"))
+			return -EINVAL;
+		ret = h130_sink_init(tcpm, regmap);
+		if (ret)
+			return ret;
+	}
 
 	ret = qcom_pmic_typec_port_probe(pdev, tcpm,
 					 res->port_res, regmap, base);
@@ -92,7 +101,8 @@ static int qcom_pmic_typec_probe(struct platform_device *pdev)
 	if (!tcpm->tcpc.fwnode)
 		return -EINVAL;
 
-	bridge_dev = devm_drm_dp_hpd_bridge_alloc(tcpm->dev, to_of_node(tcpm->tcpc.fwnode));
+	if (!tcpm->board_sink)
+		bridge_dev = devm_drm_dp_hpd_bridge_alloc(tcpm->dev, to_of_node(tcpm->tcpc.fwnode));
 	if (IS_ERR(bridge_dev)) {
 		ret = PTR_ERR(bridge_dev);
 		goto fwnode_remove;
@@ -112,6 +122,12 @@ static int qcom_pmic_typec_probe(struct platform_device *pdev)
 	if (ret)
 		goto port_stop;
 
+	if (tcpm->board_sink) {
+		tcpm_cc_change(tcpm->tcpm_port);
+		tcpm_vbus_change(tcpm->tcpm_port);
+		return 0;
+	}
+
 	ret = devm_drm_dp_hpd_bridge_add(tcpm->dev, bridge_dev);
 	if (ret)
 		goto pdphy_stop;
@@ -123,6 +139,7 @@ pdphy_stop:
 port_stop:
 	tcpm->port_stop(tcpm);
 port_unregister:
+	h130_sink_stop(tcpm);
 	tcpm_unregister_port(tcpm->tcpm_port);
 fwnode_remove:
 	fwnode_handle_put(tcpm->tcpc.fwnode);
@@ -134,10 +151,20 @@ static void qcom_pmic_typec_remove(struct platform_device *pdev)
 {
 	struct pmic_typec *tcpm = platform_get_drvdata(pdev);
 
+	h130_sink_stop(tcpm);
 	tcpm->pdphy_stop(tcpm);
 	tcpm->port_stop(tcpm);
 	tcpm_unregister_port(tcpm->tcpm_port);
 	fwnode_handle_put(tcpm->tcpc.fwnode);
+}
+
+static void qcom_pmic_typec_shutdown(struct platform_device *pdev)
+{
+	struct pmic_typec *tcpm = platform_get_drvdata(pdev);
+
+	h130_otg_shutdown(tcpm);
+	if (tcpm->board_sink)
+		h130_sink_stop(tcpm);
 }
 
 static const struct pmic_typec_resources pm8150b_typec_res = {
@@ -157,13 +184,17 @@ static const struct of_device_id qcom_pmic_typec_table[] = {
 };
 MODULE_DEVICE_TABLE(of, qcom_pmic_typec_table);
 
+static DEFINE_SIMPLE_DEV_PM_OPS(h130_pm_ops, h130_sink_suspend, h130_sink_resume);
+
 static struct platform_driver qcom_pmic_typec_driver = {
 	.driver = {
 		.name = "qcom,pmic-typec",
 		.of_match_table = qcom_pmic_typec_table,
+		.pm = pm_sleep_ptr(&h130_pm_ops),
 	},
 	.probe = qcom_pmic_typec_probe,
 	.remove = qcom_pmic_typec_remove,
+	.shutdown = qcom_pmic_typec_shutdown,
 };
 
 module_platform_driver(qcom_pmic_typec_driver);

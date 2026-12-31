@@ -58,6 +58,16 @@ config QCOM_QSEECOM
 
 	  Select Y here to enable the QSEECOM interface driver.
 
+config QCOM_QSEECOM_H130_SHARED
+	bool "EEBBK H130 QSEE fixed command and listener buffers"
+	depends on QCOM_QSEECOM && ARM64 && ARCH_QCOM
+	depends on OF_RESERVED_MEM && DMA_DECLARE_COHERENT
+	help
+	  Provide kernel-only, write-combined buffers from the fixed H130
+	  QSEE shared memory reservation. The allocator holds the pool apart
+	  from normal SCM memory. Only a board transport uses these buffers.
+	  The option does not register a firmware client or a userspace node.
+
 config QCOM_QSEECOM_H130_STAGING
 	bool "EEBBK H130 QSEE trusted application staging pool"
 	depends on QCOM_QSEECOM && ARM64 && ARCH_QCOM
@@ -78,6 +88,62 @@ config QCOM_QSEECOM_H130_STAGING_SELFTEST
 	  Linux-side stages of allocation, mapping and release without
 	  invoking firmware. It reports the result in the kernel log.
 	  Leave this option disabled for regular boots.
+
+config QCOM_QSEECOM_H130_LISTENER
+	bool "EEBBK H130 QSEE listener transaction coordinator"
+	depends on QCOM_QSEECOM && ARM64 && ARCH_QCOM && DMA_SHARED_BUFFER
+	help
+	  Provide a kernel-private coordinator for QSEE listeners on the
+	  EEBBK H130. It tracks ownership of registered DMA buffers and
+	  serializes request delivery, response and cancellation for a
+	  board transport. Enabling it alone does not communicate with
+	  firmware or create any userspace interfaces.
+
+config QCOM_QSEECOM_H130_ION
+	bool "EEBBK H130 legacy ION QSEE shared heap"
+	depends on QCOM_QSEECOM_H130_SHARED && DMA_SHARED_BUFFER
+	help
+	  Expose the OEM ION allocation and query interface for the fixed
+	  write-combined H130 QSEE heap. The allocated DMA-BUFs support CPU
+	  mmap but are private to the H130 QSEE transport. Enable only with
+	  the matching vendor access policy or a dedicated diagnostic boot.
+
+config QCOM_QSEECOM_H130_APP
+	bool "EEBBK H130 QSEE preloaded application binding"
+	depends on QCOM_QSEECOM_H130_ION
+	help
+	  Provide private file-handle routines for the OEM Keymaster startup ABI.
+	  The binding accepts the existing firmware app and an H130 ION buffer.
+	  This option does not expose a userspace device or send app commands.
+
+config QCOM_QSEECOM_H130_APP_DIAG
+	bool "Expose the EEBBK H130 QSEE application binding for diagnostics"
+	depends on QCOM_QSEECOM_H130_APP
+	help
+	  Register a root-only /dev/qseecom endpoint to exercise the existing
+	  version, lookup and shared memory binding ABI. Only the factory
+	  Keymaster names are queried. The diagnostic does not send app commands,
+	  register listeners or unload the firmware application.
+
+config QCOM_QSEECOM_H130_ANDROID
+	bool "EEBBK H130 Android Keymaster 4.1 transport"
+	depends on QCOM_QSEECOM_H130_APP && QCOM_QSEECOM_H130_LISTENER
+	depends on SECURITY_SELINUX && !QCOM_QSEECOM_H130_APP_DIAG
+	help
+	  Connect H130 Keymaster, Gatekeeper and the vendor TEE daemon to the
+	  preloaded application and two storage listeners. Only native AArch64
+	  OEM service domains can use this interface. Requires the original
+	  firmware, vendor policy and matching reserved memory layout.
+
+config QCOM_QSEECOM_H130_PREFLIGHT
+	bool "Check the EEBBK H130 QSEE shared pool and firmware capabilities"
+	depends on QCOM_QSEECOM_H130_SHARED
+	help
+	  During SCM probe on the EEBBK H130, exercise a synthetic allocation
+	  in the fixed shared DMA pool, query the QSEE whitelist feature, and
+	  look up the existing OEM Keymaster applications by name. This does
+	  not start or send a request to a trusted application. Results are
+	  reported in the kernel log. Leave this disabled for regular boots.
 
 config QCOM_QSEECOM_UEFISECAPP
 	bool "Qualcomm SEE UEFI Secure App client driver"

@@ -87,4 +87,6 @@ endif
 # for cleaning
 subdir- += vdso vdso32
 AFLAGS_s6_builtin_dtb.o += -I$(srctree)/arch/arm64/kernel
+# The assembler .incbin input does not appear in compiler depfiles.
+$(obj)/s6_builtin_dtb.o: $(src)/s6_builtin.dtb
 obj-y += s6_builtin_dtb.o

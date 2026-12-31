@@ -278,6 +278,14 @@ sys_get_prop_image_version(struct venus_core *core,
 	if (ret)
 		goto done;
 
+	if (IS_IRIS1(core)) {
+		dev_info(dev, "IRIS1 firmware: %.*s\n", (int)VER_STR_SZ, img_ver);
+		ret = sscanf(img_ver, "14:VIDEO.IR.%u.%u-%u",
+			     &core->venus_ver.major, &core->venus_ver.minor, &core->venus_ver.rev);
+		if (ret == 3)
+			goto done;
+	}
+
 	ret = sscanf(img_ver, "14:VIDEO.VE.%u.%u-%u",
 		     &core->venus_ver.major, &core->venus_ver.minor, &core->venus_ver.rev);
 	if (ret)

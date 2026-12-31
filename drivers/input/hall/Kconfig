@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+config INPUT_HALL
+	bool "BBK elevator hall framework"
+	depends on INPUT
+	help
+	  Support the BBK S6 hall framework used to position its retractable
+	  camera. The driver provides the factory sysfs and misc-device ABI.

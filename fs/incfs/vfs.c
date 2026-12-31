@@ -653,18 +653,15 @@ static int incfs_rmdir(struct dentry *dentry)
 }
 
 static void notify_unlink(struct dentry *dentry, const char *file_id_str,
-			  const char *special_directory)
+			  const char *special_directory, bool parent_locked)
 {
-	struct dentry *root = dentry;
+	struct dentry *root = dentry->d_sb->s_root;
 	struct dentry *file = NULL;
 	struct dentry *dir = NULL;
 	int error = 0;
-	bool take_lock = root->d_parent != root->d_parent->d_parent;
 
-	while (root != root->d_parent)
-		root = root->d_parent;
-
-	if (take_lock)
+	/* Only VFS unlink already holds the parent. FILL_BLOCKS does not. */
+	if (!parent_locked || dentry->d_parent != root)
 		dir = incfs_lookup_dentry(root, special_directory);
 	else
 		dir = lookup_one_len(special_directory, root,
@@ -672,6 +669,7 @@ static void notify_unlink(struct dentry *dentry, const char *file_id_str,
 
 	if (IS_ERR(dir)) {
 		error = PTR_ERR(dir);
+		dir = NULL;
 		goto out;
 	}
 	if (d_is_negative(dir)) {
@@ -682,6 +680,7 @@ static void notify_unlink(struct dentry *dentry, const char *file_id_str,
 	file = incfs_lookup_dentry(dir, file_id_str);
 	if (IS_ERR(file)) {
 		error = PTR_ERR(file);
+		file = NULL;
 		goto out;
 	}
 	if (d_is_negative(file)) {
@@ -748,7 +747,7 @@ static void handle_file_completed(struct file *f, struct data_file *df)
 		goto out;
 	}
 
-	notify_unlink(f->f_path.dentry, file_id_str, INCFS_INCOMPLETE_NAME);
+	notify_unlink(f->f_path.dentry, file_id_str, INCFS_INCOMPLETE_NAME, false);
 
 out:
 	dput(incomplete_file_dentry);
@@ -1190,14 +1189,14 @@ static int file_delete(struct mount_info *mi, struct dentry *dentry,
 		error = incfs_unlink(index_file_dentry);
 		if (error)
 			goto out;
-		notify_unlink(dentry, file_id_str, INCFS_INDEX_NAME);
+		notify_unlink(dentry, file_id_str, INCFS_INDEX_NAME, true);
 	}
 
 	if (d_really_is_positive(incomplete_file_dentry)) {
 		error = incfs_unlink(incomplete_file_dentry);
 		if (error)
 			goto out;
-		notify_unlink(dentry, file_id_str, INCFS_INCOMPLETE_NAME);
+		notify_unlink(dentry, file_id_str, INCFS_INCOMPLETE_NAME, true);
 	}
 
 just_unlink:

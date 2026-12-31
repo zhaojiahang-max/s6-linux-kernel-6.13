@@ -616,13 +616,13 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
 
 		ret = pm_runtime_resume_and_get(dev);
 		if (ret < 0)
-			return ret;
+			goto put_parent;
 
 		ret = regulator_bulk_enable(csid->num_supplies,
 					    csid->supplies);
 		if (ret < 0) {
 			pm_runtime_put_sync(dev);
-			return ret;
+			goto put_parent;
 		}
 
 		ret = csid_set_clock_rates(csid);
@@ -630,7 +630,7 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
 			regulator_bulk_disable(csid->num_supplies,
 					       csid->supplies);
 			pm_runtime_put_sync(dev);
-			return ret;
+			goto put_parent;
 		}
 
 		ret = camss_enable_clocks(csid->nclocks, csid->clock, dev);
@@ -638,7 +638,7 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
 			regulator_bulk_disable(csid->num_supplies,
 					       csid->supplies);
 			pm_runtime_put_sync(dev);
-			return ret;
+			goto put_parent;
 		}
 
 		csid->phy.need_vc_update = true;
@@ -652,7 +652,7 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
 			regulator_bulk_disable(csid->num_supplies,
 					       csid->supplies);
 			pm_runtime_put_sync(dev);
-			return ret;
+			goto put_parent;
 		}
 
 		csid->res->hw_ops->hw_version(csid);
@@ -665,6 +665,10 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
 		csid->res->parent_dev_ops->put(camss, csid->id);
 	}
 
+	return ret;
+
+put_parent:
+	csid->res->parent_dev_ops->put(camss, csid->id);
 	return ret;
 }
 
@@ -693,9 +697,31 @@ static int csid_set_stream(struct v4l2_subdev *sd, int enable)
 		if (!csid->testgen.enabled &&
 		    !media_pad_remote_pad_first(&csid->pads[MSM_CSID_PAD_SINK]))
 			return -ENOLINK;
+		if (csid->camss->res->version == CAMSS_7150) {
+			struct v4l2_mbus_framefmt *fmt = &csid->fmt[MSM_CSID_PAD_FIRST_SRC];
+
+			if (csid->phy.en_vc != BIT(0))
+				return -EINVAL;
+			if (csid->testgen.enabled) {
+				if (fmt->width != 640 || fmt->height != 480)
+					return -EINVAL;
+			} else if (csid->phy.lane_cnt != 4 ||
+				   csid->phy.lane_assign != 0x3210 ||
+				   (csid->phy.csiphy_id == 0 ?
+				    (fmt->code != MEDIA_BUS_FMT_SGRBG10_1X10 ||
+				     ((fmt->width != 2104 || fmt->height != 1560) &&
+				      (fmt->width != 4208 || fmt->height != 3120))) :
+				    (csid->phy.csiphy_id != 2 ||
+				     fmt->code != MEDIA_BUS_FMT_SRGGB10_1X10 ||
+				     ((fmt->width != 2304 || fmt->height != 1728) &&
+				      (fmt->width != 4608 || fmt->height != 3456))))) {
+				return -EINVAL;
+			}
+		}
 	}
 
-	if (csid->phy.need_vc_update) {
+	if (csid->phy.need_vc_update ||
+	    csid->camss->res->version == CAMSS_7150) {
 		csid->res->hw_ops->configure_stream(csid, enable);
 		csid->phy.need_vc_update = false;
 	}
@@ -738,6 +764,8 @@ static void csid_try_format(struct csid_device *csid,
 			    struct v4l2_mbus_framefmt *fmt,
 			    enum v4l2_subdev_format_whence which)
 {
+	const u32 default_code = csid->camss->res->version == CAMSS_7150 ?
+				 MEDIA_BUS_FMT_SRGGB10_1X10 : MEDIA_BUS_FMT_UYVY8_1X16;
 	unsigned int i;
 
 	switch (pad) {
@@ -748,9 +776,9 @@ static void csid_try_format(struct csid_device *csid,
 			if (fmt->code == csid->res->formats->formats[i].code)
 				break;
 
-		/* If not found, use UYVY as default */
+		/* Use the receiver default for unsupported codes. */
 		if (i >= csid->res->formats->nformats)
-			fmt->code = MEDIA_BUS_FMT_UYVY8_1X16;
+			fmt->code = default_code;
 
 		fmt->width = clamp_t(u32, fmt->width, 1, 8191);
 		fmt->height = clamp_t(u32, fmt->height, 1, 8191);
@@ -777,9 +805,9 @@ static void csid_try_format(struct csid_device *csid,
 				if (csid->res->formats->formats[i].code == fmt->code)
 					break;
 
-			/* If not found, use UYVY as default */
+			/* Use the receiver default for unsupported codes. */
 			if (i >= csid->res->formats->nformats)
-				fmt->code = MEDIA_BUS_FMT_UYVY8_1X16;
+				fmt->code = default_code;
 
 			fmt->width = clamp_t(u32, fmt->width, 1, 8191);
 			fmt->height = clamp_t(u32, fmt->height, 1, 8191);
@@ -787,6 +815,15 @@ static void csid_try_format(struct csid_device *csid,
 			fmt->field = V4L2_FIELD_NONE;
 		}
 		break;
+	}
+
+	if (csid->camss->res->version == CAMSS_7150 &&
+	    (fmt->width != 2104 || fmt->height != 1560) &&
+	    (fmt->width != 4208 || fmt->height != 3120) &&
+	    (fmt->width != 2304 || fmt->height != 1728) &&
+	    (fmt->width != 4608 || fmt->height != 3456)) {
+		fmt->width = 640;
+		fmt->height = 480;
 	}
 
 	fmt->colorspace = V4L2_COLORSPACE_SRGB;

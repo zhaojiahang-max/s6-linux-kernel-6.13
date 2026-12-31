@@ -106,6 +106,7 @@
 #define		RDI_CTRL_HALT_CMD		0
 #define			HALT_CMD_HALT_AT_FRAME_BOUNDARY		0
 #define			HALT_CMD_RESUME_AT_FRAME_BOUNDARY	1
+#define			HALT_CMD_HALT_IMMEDIATELY		2
 #define		RDI_CTRL_HALT_MODE		2
 
 #define CSID_RDI_FRM_DROP_PATTERN(rdi)			((csid_is_lite(csid) ? 0x20C : 0x30C)\
@@ -171,6 +172,9 @@
 #define		TPG_COLOR_BARS_CFG_UNICOLOR_BAR_SEL	4
 #define		TPG_COLOR_BARS_CFG_SPLIT_EN		5
 #define		TPG_COLOR_BARS_CFG_ROTATE_PERIOD	8
+
+#define CSID_TPG_COMMON_GEN_CFG	0x648
+#define CSID175_TPG_VC		0xa
 
 #define CSID_TPG_COLOR_BOX_CFG	0x644
 #define		TPG_COLOR_BOX_CFG_MODE		0
@@ -258,10 +262,10 @@ static void __csid_configure_testgen(struct csid_device *csid, u8 enable, u8 vc)
 	writel_relaxed(val, csid->base + CSID_TPG_CTRL);
 }
 
-static void __csid_configure_rdi_stream(struct csid_device *csid, u8 enable, u8 vc)
+static void __csid_configure_rdi_stream(struct csid_device *csid, u8 enable,
+					u8 rdi, u8 vc)
 {
-	/* Source pads matching RDI channels on hardware. Pad 1 -> RDI0, Pad 2 -> RDI1, etc. */
-	struct v4l2_mbus_framefmt *input_format = &csid->fmt[MSM_CSID_PAD_FIRST_SRC + vc];
+	struct v4l2_mbus_framefmt *input_format = &csid->fmt[MSM_CSID_PAD_FIRST_SRC + rdi];
 	const struct csid_format_info *format = csid_get_fmt_entry(csid->res->formats->formats,
 								   csid->res->formats->nformats,
 								   input_format->code);
@@ -272,14 +276,14 @@ static void __csid_configure_rdi_stream(struct csid_device *csid, u8 enable, u8 
 	 * the four least significant bits of the five bit VC
 	 * bitfield to generate an internal CID value.
 	 *
-	 * CSID_RDI_CFG0(vc)
+	 * CSID_RDI_CFG0(rdi)
 	 * DT_ID : 28:27
 	 * VC    : 26:22
 	 * DT    : 21:16
 	 *
 	 * CID   : VC 3:0 << 2 | DT_ID 1:0
 	 */
-	u8 dt_id = vc & 0x03;
+	u8 dt_id = rdi & 0x03;
 
 	val = 1 << RDI_CFG0_BYTE_CNTR_EN;
 	val |= 1 << RDI_CFG0_FORMAT_MEASURE_EN;
@@ -289,42 +293,42 @@ static void __csid_configure_rdi_stream(struct csid_device *csid, u8 enable, u8 
 	val |= format->data_type << RDI_CFG0_DATA_TYPE;
 	val |= vc << RDI_CFG0_VIRTUAL_CHANNEL;
 	val |= dt_id << RDI_CFG0_DT_ID;
-	writel_relaxed(val, csid->base + CSID_RDI_CFG0(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_CFG0(rdi));
 
 	/* CSID_TIMESTAMP_STB_POST_IRQ */
 	val = 2 << RDI_CFG1_TIMESTAMP_STB_SEL;
-	writel_relaxed(val, csid->base + CSID_RDI_CFG1(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_CFG1(rdi));
 
 	val = 1;
-	writel_relaxed(val, csid->base + CSID_RDI_FRM_DROP_PERIOD(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_FRM_DROP_PERIOD(rdi));
 
 	val = 0;
-	writel_relaxed(val, csid->base + CSID_RDI_FRM_DROP_PATTERN(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_FRM_DROP_PATTERN(rdi));
 
 	val = 1;
-	writel_relaxed(val, csid->base + CSID_RDI_IRQ_SUBSAMPLE_PERIOD(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_IRQ_SUBSAMPLE_PERIOD(rdi));
 
 	val = 0;
-	writel_relaxed(val, csid->base + CSID_RDI_IRQ_SUBSAMPLE_PATTERN(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_IRQ_SUBSAMPLE_PATTERN(rdi));
 
 	val = 1;
-	writel_relaxed(val, csid->base + CSID_RDI_RPP_PIX_DROP_PERIOD(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_RPP_PIX_DROP_PERIOD(rdi));
 
 	val = 0;
-	writel_relaxed(val, csid->base + CSID_RDI_RPP_PIX_DROP_PATTERN(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_RPP_PIX_DROP_PATTERN(rdi));
 
 	val = 1;
-	writel_relaxed(val, csid->base + CSID_RDI_RPP_LINE_DROP_PERIOD(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_RPP_LINE_DROP_PERIOD(rdi));
 
 	val = 0;
-	writel_relaxed(val, csid->base + CSID_RDI_RPP_LINE_DROP_PATTERN(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_RPP_LINE_DROP_PATTERN(rdi));
 
 	val = 0;
-	writel_relaxed(val, csid->base + CSID_RDI_CTRL(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_CTRL(rdi));
 
-	val = readl_relaxed(csid->base + CSID_RDI_CFG0(vc));
+	val = readl_relaxed(csid->base + CSID_RDI_CFG0(rdi));
 	val |=  enable << RDI_CFG0_ENABLE;
-	writel_relaxed(val, csid->base + CSID_RDI_CFG0(vc));
+	writel_relaxed(val, csid->base + CSID_RDI_CFG0(rdi));
 }
 
 static void csid_configure_stream(struct csid_device *csid, u8 enable)
@@ -337,10 +341,73 @@ static void csid_configure_stream(struct csid_device *csid, u8 enable)
 			if (tg->enabled)
 				__csid_configure_testgen(csid, enable, i);
 
-			__csid_configure_rdi_stream(csid, enable, i);
+			__csid_configure_rdi_stream(csid, enable, i, i);
 			__csid_configure_rx(csid, &csid->phy, i);
 			__csid_ctrl_rdi(csid, enable, i);
 		}
+}
+
+static void csid_configure_stream_175(struct csid_device *csid, u8 enable)
+{
+	const struct v4l2_mbus_framefmt *fmt = &csid->fmt[MSM_CSID_PAD_FIRST_SRC];
+	u32 val;
+
+	if (!enable) {
+		if (csid->camss->res->version == CAMSS_7150 && !csid->testgen.enabled)
+			dev_info_ratelimited(csid->camss->dev,
+				"CSI route=%08x rx=%08x rdi=%08x status=%08x bytes=%u/%u\n",
+				readl(csid->base + CSID_CSI2_RX_CFG0),
+				readl(csid->base + CSID_CSI2_RX_IRQ_STATUS),
+				readl(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(0)),
+				readl(csid->base + 0x350), readl(csid->base + 0x3e0),
+				readl(csid->base + 0x3e4));
+		writel(0, csid->base + CSID_TPG_CTRL);
+		writel(HALT_CMD_HALT_IMMEDIATELY, csid->base + CSID_RDI_CTRL(0));
+		val = readl_relaxed(csid->base + CSID_RDI_CFG0(0));
+		writel(val & ~BIT(RDI_CFG0_ENABLE), csid->base + CSID_RDI_CFG0(0));
+		return;
+	}
+
+	if (!csid->testgen.enabled) {
+		writel(0, csid->base + CSID_TPG_CTRL);
+		__csid_configure_rx(csid, &csid->phy, 0);
+		__csid_configure_rdi_stream(csid, 1, 0, 0);
+		__csid_ctrl_rdi(csid, 1, 0);
+		return;
+	}
+
+	__csid_configure_rx(csid, &csid->phy, CSID175_TPG_VC);
+	__csid_configure_rdi_stream(csid, 1, 0, CSID175_TPG_VC);
+	__csid_ctrl_rdi(csid, 1, 0);
+
+	val = INTELEAVING_MODE_ONE_SHOT << TPG_VC_CFG0_LINE_INTERLEAVING_MODE;
+	val |= CSID175_TPG_VC << TPG_VC_CFG0_VC_NUM;
+	writel_relaxed(val, csid->base + CSID_TPG_VC_CFG0);
+
+	val = 0x740 << TPG_VC_CFG1_H_BLANKING_COUNT;
+	val |= 0x3ff << TPG_VC_CFG1_V_BLANKING_COUNT;
+	writel_relaxed(val, csid->base + CSID_TPG_VC_CFG1);
+	writel_relaxed(0x12345678, csid->base + CSID_TPG_LFSR_SEED);
+
+	/* CSID175 places width in the upper half of the TPG register. */
+	writel_relaxed((fmt->width << 16) | fmt->height,
+		       csid->base + CSID_TPG_DT_n_CFG_0(0));
+	writel_relaxed(DATA_TYPE_RAW_10BIT, csid->base + CSID_TPG_DT_n_CFG_1(0));
+	val = (CSID_PAYLOAD_MODE_COLOR_BARS - 1) << TPG_DT_n_CFG_2_PAYLOAD_MODE;
+	val |= ENCODE_FORMAT_RAW_10_BIT << TPG_DT_n_CFG_2_ENCODE_FORMAT;
+	writel_relaxed(val, csid->base + CSID_TPG_DT_n_CFG_2(0));
+	writel_relaxed(BIT(TPG_COLOR_BARS_CFG_SPLIT_EN),
+		       csid->base + CSID_TPG_COLOR_BARS_CFG);
+	/* CAM_ISP_PATTERN_BAYER_RGRGRG in the downstream driver. */
+	writel_relaxed(0, csid->base + CSID_TPG_COMMON_GEN_CFG);
+
+	val = BIT(TPG_CTRL_TEST_EN) | BIT(TPG_CTRL_FS_PKT_EN) |
+	      BIT(TPG_CTRL_FE_PKT_EN);
+	val |= 3 << TPG_CTRL_NUM_ACTIVE_LANES;
+	val |= 0x80 << TPG_CTRL_CYCLES_BETWEEN_PKTS;
+	val |= 4 << TPG_CTRL_NUM_TRAIL_BYTES;
+	wmb();
+	writel_relaxed(val, csid->base + CSID_TPG_CTRL);
 }
 
 static int csid_configure_testgen_pattern(struct csid_device *csid, s32 val)
@@ -489,4 +556,37 @@ const struct csid_hw_ops csid_ops_gen2 = {
 	.reset = csid_reset,
 	.src_pad_code = csid_src_pad_code,
 	.subdev_init = csid_subdev_init,
+};
+
+static const struct csid_format_info formats_175[] = {
+	{ MEDIA_BUS_FMT_SRGGB10_1X10, DATA_TYPE_RAW_10BIT,
+	  DECODE_FORMAT_UNCOMPRESSED_10_BIT, 10, 1 },
+	{ MEDIA_BUS_FMT_SGRBG10_1X10, DATA_TYPE_RAW_10BIT,
+	  DECODE_FORMAT_UNCOMPRESSED_10_BIT, 10, 1 },
+};
+
+const struct csid_formats csid_formats_175 = {
+	.nformats = ARRAY_SIZE(formats_175),
+	.formats = formats_175,
+};
+
+static const char * const csid175_testgen_modes[] = {
+	"Disabled",
+	"Color bars",
+};
+
+static void csid_subdev_init_175(struct csid_device *csid)
+{
+	csid->testgen.modes = csid175_testgen_modes;
+	csid->testgen.nmodes = ARRAY_SIZE(csid175_testgen_modes) - 1;
+}
+
+const struct csid_hw_ops csid_ops_175 = {
+	.configure_stream = csid_configure_stream_175,
+	.configure_testgen_pattern = csid_configure_testgen_pattern,
+	.hw_version = csid_hw_version,
+	.isr = csid_isr,
+	.reset = csid_reset,
+	.src_pad_code = csid_src_pad_code,
+	.subdev_init = csid_subdev_init_175,
 };

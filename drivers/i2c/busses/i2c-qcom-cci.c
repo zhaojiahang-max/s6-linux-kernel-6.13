@@ -75,9 +75,12 @@
 #define CCI_RES_MAX	6
 
 #define CCI_I2C_SET_PARAM	1
+#define CCI_I2C_LOCK		6
+#define CCI_I2C_UNLOCK		7
 #define CCI_I2C_REPORT		8
 #define CCI_I2C_WRITE		9
 #define CCI_I2C_READ		10
+#define CCI_I2C_WRITE_NO_STOP	11
 
 #define CCI_I2C_REPORT_IRQ_EN	BIT(8)
 
@@ -304,10 +307,16 @@ static int cci_run_queue(struct cci *cci, u8 master, u8 queue)
 
 	if (!wait_for_completion_timeout(&cci->master[master].irq_complete,
 					 CCI_TIMEOUT)) {
-		dev_err(cci->dev, "master %d queue %d timeout\n",
-			master, queue);
-		cci_reset(cci);
-		cci_init(cci);
+		dev_err(cci->dev,
+			"master %d queue %d timeout: irq=%#x mask=%#x pending=%u rx=%u\n",
+			master, queue,
+			readl(cci->base + CCI_IRQ_STATUS_0),
+			readl(cci->base + CCI_IRQ_MASK_0),
+			readl(cci->base + CCI_I2C_Mm_Qn_CUR_WORD_CNT(master, queue)),
+			readl(cci->base + CCI_I2C_Mm_READ_BUF_LEVEL(master)));
+		/* Distinguish a recovered queue timeout from a dead controller. */
+		if (cci_reset(cci) || cci_init(cci))
+			return -EIO;
 		return -ETIMEDOUT;
 	}
 
@@ -332,9 +341,11 @@ static int cci_validate_queue(struct cci *cci, u8 master, u8 queue)
 }
 
 static int cci_i2c_read(struct cci *cci, u16 master,
-			u16 addr, u8 *buf, u16 len)
+			const struct i2c_msg *msg,
+			const struct i2c_msg *prefix)
 {
 	u32 val, words_read, words_exp;
+	u16 len = msg->len;
 	u8 queue = QUEUE_1;
 	int i, index = 0, ret;
 	bool first = true;
@@ -347,11 +358,29 @@ static int cci_i2c_read(struct cci *cci, u16 master,
 	if (ret < 0)
 		return ret;
 
-	val = CCI_I2C_SET_PARAM | (addr & 0x7f) << 4;
+	val = CCI_I2C_SET_PARAM | (msg->addr & 0x7f) << 4;
+	/* Match the factory SM7150 address retry field for combined reads. */
+	if (prefix)
+		val |= 3 << 16;
 	writel(val, cci->base + CCI_I2C_Mm_Qn_LOAD_DATA(master, queue));
+
+	/*
+	 * The SM7150 register-read sequence keeps the bus owned from the
+	 * write prefix to the repeated START of the read.
+	 */
+	if (prefix) {
+		writel(CCI_I2C_LOCK, cci->base + CCI_I2C_Mm_Qn_LOAD_DATA(master, queue));
+		val = CCI_I2C_WRITE_NO_STOP | prefix->len << 4;
+		for (i = 0; i < prefix->len; i++)
+			val |= (u32)prefix->buf[i] << (8 * (i + 1));
+		writel(val, cci->base + CCI_I2C_Mm_Qn_LOAD_DATA(master, queue));
+	}
 
 	val = CCI_I2C_READ | len << 4;
 	writel(val, cci->base + CCI_I2C_Mm_Qn_LOAD_DATA(master, queue));
+
+	if (prefix)
+		writel(CCI_I2C_UNLOCK, cci->base + CCI_I2C_Mm_Qn_LOAD_DATA(master, queue));
 
 	ret = cci_run_queue(cci, master, queue);
 	if (ret < 0)
@@ -377,7 +406,7 @@ static int cci_i2c_read(struct cci *cci, u16 master,
 				first = false;
 				continue;
 			}
-			buf[index++] = (val >> (i * 8)) & 0xff;
+			msg->buf[index++] = (val >> (i * 8)) & 0xff;
 		}
 	} while (--words_read);
 
@@ -432,11 +461,21 @@ static int cci_xfer(struct i2c_adapter *adap, struct i2c_msg msgs[], int num)
 	if (ret < 0)
 		goto err;
 
+	if (num == 2 &&
+	    of_device_is_compatible(cci->dev->of_node, "qcom,sm7150-cci") &&
+	    !(msgs[0].flags & ~I2C_M_DMA_SAFE) &&
+	    (msgs[1].flags & ~I2C_M_DMA_SAFE) == I2C_M_RD &&
+	    msgs[0].addr == msgs[1].addr &&
+	    msgs[0].len > 0 && msgs[0].len <= 3 && msgs[1].len > 0) {
+		ret = cci_i2c_read(cci, cci_master->master, &msgs[1], &msgs[0]);
+		if (!ret)
+			ret = num;
+		goto err;
+	}
+
 	for (i = 0; i < num; i++) {
 		if (msgs[i].flags & I2C_M_RD)
-			ret = cci_i2c_read(cci, cci_master->master,
-					   msgs[i].addr, msgs[i].buf,
-					   msgs[i].len);
+			ret = cci_i2c_read(cci, cci_master->master, &msgs[i], NULL);
 		else
 			ret = cci_i2c_write(cci, cci_master->master,
 					    msgs[i].addr, msgs[i].buf,

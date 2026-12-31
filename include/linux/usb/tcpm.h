@@ -76,6 +76,11 @@ enum tcpm_transmit_type {
  * @set_current_limit:
  *		Optional; called to set current limit as negotiated
  *		with partner.
+ * @sink_pdo_ok: Optional board policy filter, evaluated under the TCPM lock.
+ * @sink_prepare: Optional sink power path setup before sending a Request.
+ * @sink_accepted: Configure the sink input range after Accept, before PS_RDY.
+ * @sink_ready: Optional notification of PS_RDY with VBUS present. A zero
+ *              voltage invalidates the contract on reset or detach.
  * @set_pd_rx:	Called to enable or disable reception of PD messages
  * @set_roles:	Called to set power and data roles
  * @start_toggling:
@@ -149,6 +154,10 @@ struct tcpc_dev {
 	int (*set_vconn)(struct tcpc_dev *dev, bool on);
 	int (*set_vbus)(struct tcpc_dev *dev, bool on, bool charge);
 	int (*set_current_limit)(struct tcpc_dev *dev, u32 max_ma, u32 mv);
+	bool (*sink_pdo_ok)(struct tcpc_dev *dev, u32 src);
+	int (*sink_prepare)(struct tcpc_dev *dev, u32 ma, u32 mv);
+	int (*sink_accepted)(struct tcpc_dev *dev, u32 mv);
+	void (*sink_ready)(struct tcpc_dev *dev, u32 ma, u32 mv);
 	int (*set_pd_rx)(struct tcpc_dev *dev, bool on);
 	int (*set_roles)(struct tcpc_dev *dev, bool attached,
 			 enum typec_role role, enum typec_data_role data);
@@ -191,5 +200,6 @@ void tcpm_tcpc_reset(struct tcpm_port *port);
 void tcpm_port_clean(struct tcpm_port *port);
 bool tcpm_port_is_toggling(struct tcpm_port *port);
 void tcpm_port_error_recovery(struct tcpm_port *port);
+int tcpm_sink_refresh_fixed(struct tcpm_port *port, unsigned int mv, unsigned int min_ma);
 
 #endif /* __LINUX_USB_TCPM_H */

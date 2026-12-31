@@ -199,6 +199,22 @@ exit:
 }
 EXPORT_SYMBOL(drm_panel_unprepare);
 
+/* Serialize notifications with add/remove, not with the panel's DCS I/O. */
+static void drm_panel_notify_enabled(struct drm_panel *panel, bool enabled)
+{
+	struct drm_panel_follower *follower;
+
+	mutex_lock(&panel->follower_lock);
+	panel->enabled = enabled;
+	list_for_each_entry(follower, &panel->followers, list) {
+		if (enabled && follower->funcs->panel_enabled)
+			follower->funcs->panel_enabled(follower);
+		if (!enabled && follower->funcs->panel_disabling)
+			follower->funcs->panel_disabling(follower);
+	}
+	mutex_unlock(&panel->follower_lock);
+}
+
 /**
  * drm_panel_enable - enable a panel
  * @panel: DRM panel
@@ -226,7 +242,7 @@ int drm_panel_enable(struct drm_panel *panel)
 		if (ret < 0)
 			return ret;
 	}
-	panel->enabled = true;
+	drm_panel_notify_enabled(panel, true);
 
 	ret = backlight_enable(panel->backlight);
 	if (ret < 0)
@@ -268,6 +284,7 @@ int drm_panel_disable(struct drm_panel *panel)
 		return 0;
 	}
 
+	drm_panel_notify_enabled(panel, false);
 	ret = backlight_disable(panel->backlight);
 	if (ret < 0)
 		DRM_DEV_INFO(panel->dev, "failed to disable backlight: %d\n",
@@ -275,10 +292,11 @@ int drm_panel_disable(struct drm_panel *panel)
 
 	if (panel->funcs && panel->funcs->disable) {
 		ret = panel->funcs->disable(panel);
-		if (ret < 0)
+		if (ret < 0) {
+			drm_panel_notify_enabled(panel, true);
 			return ret;
+		}
 	}
-	panel->enabled = false;
 
 	return 0;
 }
@@ -465,6 +483,8 @@ int drm_panel_add_follower(struct device *follower_dev,
 			dev_info(panel->dev, "%ps failed: %d\n",
 				 follower->funcs->panel_prepared, ret);
 	}
+	if (panel->enabled && follower->funcs->panel_enabled)
+		follower->funcs->panel_enabled(follower);
 
 	mutex_unlock(&panel->follower_lock);
 
@@ -488,6 +508,8 @@ void drm_panel_remove_follower(struct drm_panel_follower *follower)
 
 	mutex_lock(&panel->follower_lock);
 
+	if (panel->enabled && follower->funcs->panel_disabling)
+		follower->funcs->panel_disabling(follower);
 	if (panel->prepared) {
 		ret = follower->funcs->panel_unpreparing(follower);
 		if (ret < 0)

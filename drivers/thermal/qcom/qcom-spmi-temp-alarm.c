@@ -78,6 +78,7 @@ struct qpnp_tm_chip {
 	/* protects .thresh, .stage and chip registers */
 	struct mutex			lock;
 	bool				initialized;
+	bool				preserve_shutdown;
 
 	struct iio_channel		*adc;
 	const long			(*temp_map)[THRESH_COUNT][STAGE_COUNT];
@@ -225,6 +226,10 @@ static int qpnp_tm_update_critical_trip_temp(struct qpnp_tm_chip *chip,
 
 	WARN_ON(!mutex_is_locked(&chip->lock));
 
+	/* Retain the existing S2/S3 shutdown policy on both H130 PMICs. */
+	if (chip->preserve_shutdown)
+		return 0;
+
 	/*
 	 * Default: S2 and S3 shutdown enabled, thresholds at
 	 * lowest threshold set, monitoring at 25Hz
@@ -336,10 +341,17 @@ static int qpnp_tm_init(struct qpnp_tm_chip *chip)
 		goto out;
 
 	/* Enable the thermal alarm PMIC module in always-on mode. */
-	reg = ALARM_CTRL_FORCE_ENABLE;
-	ret = qpnp_tm_write(chip, QPNP_TM_REG_ALARM_CTRL, reg);
+	if (chip->preserve_shutdown)
+		ret = regmap_update_bits(chip->map,
+					 chip->base + QPNP_TM_REG_ALARM_CTRL,
+					 ALARM_CTRL_FORCE_ENABLE,
+					 ALARM_CTRL_FORCE_ENABLE);
+	else
+		ret = qpnp_tm_write(chip, QPNP_TM_REG_ALARM_CTRL,
+				    ALARM_CTRL_FORCE_ENABLE);
 
-	chip->initialized = true;
+	if (!ret)
+		chip->initialized = true;
 
 out:
 	mutex_unlock(&chip->lock);
@@ -377,12 +389,13 @@ static int qpnp_tm_probe(struct platform_device *pdev)
 	if (irq < 0)
 		return irq;
 
-	/* ADC based measurements are optional */
+	/* Both H130 die sensors have ADC channels. Fail on missing data. */
+	chip->preserve_shutdown = of_machine_is_compatible("eebbk,h130");
 	chip->adc = devm_iio_channel_get(&pdev->dev, "thermal");
 	if (IS_ERR(chip->adc)) {
 		ret = PTR_ERR(chip->adc);
 		chip->adc = NULL;
-		if (ret == -EPROBE_DEFER)
+		if (ret == -EPROBE_DEFER || chip->preserve_shutdown)
 			return ret;
 	}
 

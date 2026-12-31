@@ -781,6 +781,20 @@ static const struct rpmh_vreg_hw_data pmic5_nldo = {
 	.of_map_mode = rpmh_regulator_pmic4_ldo_of_map_mode,
 };
 
+/* The H130 factory firmware receives a 1100 mV vote for PM8009 L1. */
+static const struct rpmh_vreg_hw_data h130_pm8009_ldo1 = {
+	.regulator_type = VRM,
+	.ops = &rpmh_regulator_vrm_drms_ops,
+	.voltage_ranges = (struct linear_range[]) {
+		REGULATOR_LINEAR_RANGE(1100000, 0, 0, 0),
+	},
+	.n_linear_ranges = 1,
+	.n_voltages = 1,
+	.hpm_min_load_uA = 30000,
+	.pmic_mode_map = pmic_mode_map_pmic5_ldo,
+	.of_map_mode = rpmh_regulator_pmic4_ldo_of_map_mode,
+};
+
 static const struct rpmh_vreg_hw_data pmic5_nldo515 = {
 	.regulator_type = VRM,
 	.ops = &rpmh_regulator_vrm_drms_ops,
@@ -1247,6 +1261,17 @@ static const struct rpmh_vreg_init_data pm8009_1_vreg_data[] = {
 	{}
 };
 
+/* H130 AOP firmware exposes fixed L2 and L7 as an enable-only resource. */
+static const struct rpmh_vreg_init_data h130_pm8009_vreg_data[] = {
+	RPMH_VREG("smps2", "smp%s2", &pmic5_hfsmps515, "vdd-s2"),
+	RPMH_VREG("ldo1", "ldo%s1", &h130_pm8009_ldo1, "vdd-l1"),
+	RPMH_VREG("ldo2", "ldo%s2", &pmic4_lvs,        "vdd-l2"),
+	RPMH_VREG("ldo5", "ldo%s5", &pmic5_pldo,       "vdd-l5-l6"),
+	RPMH_VREG("ldo6", "ldo%s6", &pmic5_pldo,       "vdd-l5-l6"),
+	RPMH_VREG("ldo7", "ldo%s7", &pmic4_lvs,        "vdd-l7"),
+	{}
+};
+
 static const struct rpmh_vreg_init_data pm8010_vreg_data[] = {
 	RPMH_VREG("ldo1",   "ldo%s1",  &pmic5_nldo502,   "vdd-l1-l2"),
 	RPMH_VREG("ldo2",   "ldo%s2",  &pmic5_nldo502,   "vdd-l1-l2"),
@@ -1555,6 +1580,10 @@ static int rpmh_regulator_probe(struct platform_device *pdev)
 }
 
 static const struct of_device_id __maybe_unused rpmh_regulator_match_table[] = {
+	{
+		.compatible = "eebbk,h130-pm8009-rpmh-regulators",
+		.data = h130_pm8009_vreg_data,
+	},
 	{
 		.compatible = "qcom,pm8005-rpmh-regulators",
 		.data = pm8005_vreg_data,

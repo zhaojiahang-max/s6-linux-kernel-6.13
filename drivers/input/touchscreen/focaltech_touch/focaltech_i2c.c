@@ -100,7 +100,9 @@ int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
 
     for (i = 0; i < I2C_RETRY_NUMBER; i++) {
         ret = i2c_transfer(ts_data->client->adapter, msg, msg_num);
-        if (ret < 0) {
+        if (ret != msg_num) {
+            if (ret >= 0)
+                ret = -EIO;
             FTS_ERROR("i2c_transfer(read) fail,ret:%d", ret);
         } else {
             memcpy(data, ts_data->bus_rx_buf, datalen);
@@ -134,7 +136,9 @@ int fts_write(u8 *writebuf, u32 writelen)
     msgs.buf = ts_data->bus_tx_buf;
     for (i = 0; i < I2C_RETRY_NUMBER; i++) {
         ret = i2c_transfer(ts_data->client->adapter, &msgs, 1);
-        if (ret < 0) {
+        if (ret != 1) {
+            if (ret >= 0)
+                ret = -EIO;
             FTS_ERROR("i2c_transfer(write) fail,ret:%d", ret);
         } else {
             break;

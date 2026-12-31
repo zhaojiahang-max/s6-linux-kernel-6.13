@@ -47,4 +47,12 @@ config ANDROID_BINDER_IPC_SELFTEST
 	  exhaustively with combinations of various buffer sizes and
 	  alignments.
 
+config ANDROID_MEMFD_ASHMEM
+	bool "Legacy ashmem ioctls for Android memfd clients"
+	depends on MEMFD_CREATE && SHMEM && ANDROID_BINDER_IPC
+	help
+	  Allow Android clients to use legacy ashmem metadata, protection
+	  and pinning ioctls on shmem-backed memfds. Ordinary tmpfs files
+	  are unaffected. This does not register a /dev/ashmem device.
+
 endmenu

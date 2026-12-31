@@ -678,6 +678,30 @@ config VIDEO_S5C73M3
 	  This is a V4L2 sensor driver for Samsung S5C73M3
 	  8 Mpixel camera.
 
+config VIDEO_S5K3L6_IDENTIFY
+	tristate "Samsung S5K3L6 camera sensor identification"
+	depends on OF && GPIOLIB && REGULATOR && COMMON_CLK && PINCTRL
+	select V4L2_CCI_I2C
+	help
+	  Briefly power the Samsung S5K3L6 and read its chip ID. This
+	  bring-up driver does not register a Video4Linux device or
+	  configure image capture.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called s5k3l6-identify.
+
+config VIDEO_S5K3L6_H130
+	tristate "Samsung S5K3L6 camera on EEBBK H130 (bringup)"
+	depends on OF && GPIOLIB && REGULATOR && COMMON_CLK && PINCTRL
+	depends on VIDEO_S5K3L6_IDENTIFY = n
+	select V4L2_CCI_I2C
+	select V4L2_FWNODE
+	select CRC32
+	select FW_LOADER
+	help
+	  Register the H130 rear sensor with CAMSS. A reviewed mode file
+	  and an explicit, single-use arm are required for streaming.
+
 config VIDEO_S5K5BAF
 	tristate "Samsung S5K5BAF sensor support"
 	help

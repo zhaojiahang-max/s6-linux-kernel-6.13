@@ -1890,6 +1890,10 @@ static int camss_of_parse_ports(struct camss *camss)
 	struct device_node *remote = NULL;
 	int ret, num_subdevs = 0;
 
+	/* A receiver without a CSIPHY only uses the internal test generator. */
+	if (!camss->res->csiphy_num)
+		return 0;
+
 	for_each_endpoint_of_node(dev->of_node, node) {
 		struct camss_async_subdev *csd;
 
@@ -1915,6 +1919,17 @@ static int camss_of_parse_ports(struct camss *camss)
 		ret = camss_of_parse_endpoint_node(dev, node, csd);
 		if (ret < 0)
 			goto err_cleanup;
+		if (camss->res->version == CAMSS_7150) {
+			/* Compact the two connected ports into array slots 0 and 1. */
+			if (csd->interface.csiphy_id == 2)
+				csd->interface.csiphy_id = 1;
+			else if (csd->interface.csiphy_id)
+				csd->interface.csiphy_id = 2;
+		}
+		if (csd->interface.csiphy_id >= camss->res->csiphy_num) {
+			ret = -EINVAL;
+			goto err_cleanup;
+		}
 
 		num_subdevs++;
 	}
@@ -1941,7 +1956,8 @@ static int camss_init_subdevices(struct camss *camss)
 
 	for (i = 0; i < camss->res->csiphy_num; i++) {
 		ret = msm_csiphy_subdev_init(camss, &camss->csiphy[i],
-					     &res->csiphy_res[i], i);
+					     &res->csiphy_res[i],
+					     camss->res->version == CAMSS_7150 ? i * 2 : i);
 		if (ret < 0) {
 			dev_err(camss->dev,
 				"Failed to init csiphy%d sub-device: %d\n",
@@ -2593,6 +2609,101 @@ static const struct camss_resources sdm845_resources = {
 	.link_entities = camss_link_entities
 };
 
+/* CSIPHY0 and CSIPHY2 D-PHY, plus the independent generator on CSID0 and VFE0. */
+static const struct camss_subdev_resources csiphy_res_7150[] = {
+	{
+		.regulators = { "refgen", "mipi-csi-vdd" },
+		.clock = { "cphy_rx_src", "csiphy0", "csiphy0_timer_src",
+			   "csiphy0_timer" },
+		.clock_rate = { { 0 }, { 384000000 }, { 0 }, { 300000000 } },
+		.reg = { "csiphy0" },
+		.interrupt = { "csiphy0" },
+		.csiphy = {
+			.hw_ops = &csiphy_ops_3ph_1_2,
+			.formats = &csiphy_formats_sdm845,
+		},
+	},
+	{
+		.regulators = { "refgen", "mipi-csi-vdd" },
+		.clock = { "cphy_rx_src", "csiphy0", "csiphy2", "csiphy2_timer_src",
+			   "csiphy2_timer" },
+		.clock_rate = { { 0 }, { 0 }, { 384000000 }, { 0 }, { 300000000 } },
+		.reg = { "csiphy2" },
+		.interrupt = { "csiphy2" },
+		.csiphy = {
+			.hw_ops = &csiphy_ops_3ph_1_2,
+			.formats = &csiphy_formats_sdm845,
+		},
+	},
+};
+
+static const struct camss_subdev_resources csid_res_7150[] = {
+	{
+		.clock = { "cphy_rx_src", "vfe0_cphy_rx", "csi0" },
+		.clock_rate = { { 0 }, { 0 }, { 300000000 } },
+		.reg = { "csid0" },
+		.interrupt = { "csid0" },
+		.csid = {
+			.hw_ops = &csid_ops_175,
+			.parent_dev_ops = &vfe_parent_dev_ops,
+			.formats = &csid_formats_175,
+		},
+	},
+};
+
+static const struct camss_subdev_resources vfe_res_7150[] = {
+	{
+		.clock = { "cam_hf_axi", "cam_sf_axi", "camnoc_axi",
+			   "slow_ahb_src", "cpas_ahb", "vfe0_axi", "vfe0" },
+		.clock_rate = { { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 },
+				{ 380000000 } },
+		.reg = { "vfe0" },
+		.interrupt = { "vfe0" },
+		.vfe = {
+			.line_num = 1,
+			.has_pd = true,
+			.pd_name = "ife0",
+			.hw_ops = &vfe_ops_170,
+			.formats_rdi = &vfe_formats_rdi_7150,
+		},
+	},
+};
+
+static const struct resources_icc icc_res_7150[] = {
+	{
+		.name = "cam_ahb",
+		.icc_bw_tbl.peak = 120000,
+	},
+	{
+		.name = "cam_hf_0_mnoc",
+		.icc_bw_tbl.peak = 150000,
+	},
+	{
+		.name = "cam_hf_1_mnoc",
+		.icc_bw_tbl.avg = 520000,
+		.icc_bw_tbl.peak = 750000,
+	},
+	{
+		.name = "cam_hf_1_camnoc",
+		.icc_bw_tbl.avg = 520000,
+		.icc_bw_tbl.peak = 750000,
+	},
+};
+
+static const struct camss_resources sm7150_resources = {
+	.version = CAMSS_7150,
+	.pd_name = "top",
+	.csiphy_res = csiphy_res_7150,
+	.csiphy_num = ARRAY_SIZE(csiphy_res_7150),
+	.csid_res = csid_res_7150,
+	.vfe_res = vfe_res_7150,
+	.icc_res = icc_res_7150,
+	.icc_path_num = ARRAY_SIZE(icc_res_7150),
+	.csid_num = ARRAY_SIZE(csid_res_7150),
+	.vfe_num = ARRAY_SIZE(vfe_res_7150),
+	.link_entities = camss_link_entities,
+};
+
 static const struct camss_resources sm8250_resources = {
 	.version = CAMSS_8250,
 	.pd_name = "top",
@@ -2628,6 +2739,7 @@ static const struct of_device_id camss_dt_match[] = {
 	{ .compatible = "qcom,msm8996-camss", .data = &msm8996_resources },
 	{ .compatible = "qcom,sdm660-camss", .data = &sdm660_resources },
 	{ .compatible = "qcom,sdm845-camss", .data = &sdm845_resources },
+	{ .compatible = "qcom,sm7150-camss", .data = &sm7150_resources },
 	{ .compatible = "qcom,sm8250-camss", .data = &sm8250_resources },
 	{ .compatible = "qcom,sc8280xp-camss", .data = &sc8280xp_resources },
 	{ }

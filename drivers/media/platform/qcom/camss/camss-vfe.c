@@ -267,6 +267,18 @@ const struct camss_formats vfe_formats_pix_8x96 = {
 	.formats = formats_pix_8x96
 };
 
+static const struct camss_format_info formats_rdi_7150[] = {
+	{ MEDIA_BUS_FMT_SRGGB10_1X10, 10, V4L2_PIX_FMT_SRGGB10P, 1,
+	  PER_PLANE_DATA(0, 1, 1, 1, 1, 10) },
+	{ MEDIA_BUS_FMT_SGRBG10_1X10, 10, V4L2_PIX_FMT_SGRBG10P, 1,
+	  PER_PLANE_DATA(0, 1, 1, 1, 1, 10) },
+};
+
+const struct camss_formats vfe_formats_rdi_7150 = {
+	.nformats = ARRAY_SIZE(formats_rdi_7150),
+	.formats = formats_rdi_7150,
+};
+
 const struct camss_formats vfe_formats_rdi_845 = {
 	.nformats = ARRAY_SIZE(formats_rdi_845),
 	.formats = formats_rdi_845
@@ -337,6 +349,7 @@ static u32 vfe_src_pad_code(struct vfe_line *line, u32 sink_code,
 	case CAMSS_8x96:
 	case CAMSS_660:
 	case CAMSS_845:
+	case CAMSS_7150:
 	case CAMSS_8250:
 	case CAMSS_8280XP:
 		switch (sink_code) {
@@ -1035,6 +1048,8 @@ static void vfe_try_format(struct vfe_line *line,
 			   struct v4l2_mbus_framefmt *fmt,
 			   enum v4l2_subdev_format_whence which)
 {
+	const u32 default_code = to_vfe(line)->camss->res->version == CAMSS_7150 ?
+				 MEDIA_BUS_FMT_SRGGB10_1X10 : MEDIA_BUS_FMT_UYVY8_1X16;
 	unsigned int i;
 	u32 code;
 
@@ -1046,9 +1061,8 @@ static void vfe_try_format(struct vfe_line *line,
 			if (fmt->code == line->formats[i].code)
 				break;
 
-		/* If not found, use UYVY as default */
 		if (i >= line->nformats)
-			fmt->code = MEDIA_BUS_FMT_UYVY8_1X16;
+			fmt->code = default_code;
 
 		fmt->width = clamp_t(u32, fmt->width, 1, 8191);
 		fmt->height = clamp_t(u32, fmt->height, 1, 8191);
@@ -1077,6 +1091,15 @@ static void vfe_try_format(struct vfe_line *line,
 		}
 
 		break;
+	}
+
+	if (to_vfe(line)->camss->res->version == CAMSS_7150 &&
+	    (fmt->width != 2104 || fmt->height != 1560) &&
+	    (fmt->width != 4208 || fmt->height != 3120) &&
+	    (fmt->width != 2304 || fmt->height != 1728) &&
+	    (fmt->width != 4608 || fmt->height != 3456)) {
+		fmt->width = 640;
+		fmt->height = 480;
 	}
 
 	fmt->colorspace = V4L2_COLORSPACE_SRGB;
@@ -1632,7 +1655,7 @@ void msm_vfe_genpd_cleanup(struct vfe_device *vfe)
 	if (vfe->genpd_link)
 		device_link_del(vfe->genpd_link);
 
-	if (vfe->genpd)
+	if (!IS_ERR_OR_NULL(vfe->genpd))
 		dev_pm_domain_detach(vfe->genpd, true);
 }
 
@@ -1694,6 +1717,7 @@ static int vfe_bpl_align(struct vfe_device *vfe)
 
 	switch (vfe->camss->res->version) {
 	case CAMSS_845:
+	case CAMSS_7150:
 	case CAMSS_8250:
 	case CAMSS_8280XP:
 		ret = 16;

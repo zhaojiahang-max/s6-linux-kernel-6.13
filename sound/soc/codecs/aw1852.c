@@ -13,6 +13,7 @@
 #include <linux/property.h>
 #include <linux/regmap.h>
 #include <linux/unaligned.h>
+#include <linux/workqueue.h>
 #include <sound/pcm_params.h>
 #include <sound/soc.h>
 
@@ -23,6 +24,11 @@
 #define AW1852_SYSCTRL2          0x05
 #define AW1852_I2SCTRL           0x06
 #define AW1852_VOLUME            0x0c
+#define AW1852_VCALB             0x56
+#define AW1852_VCALK             0x78
+#define AW1852_ICALK             0x7a
+#define AW1852_MUTE_HALF_DB      180
+#define AW1852_STEP_HALF_DB      12
 #define AW1852_CHIP_ID           0x1852
 #define AW1852_PWDN              BIT(0)
 #define AW1852_AMPPD             BIT(1)
@@ -38,15 +44,66 @@
 struct aw1852 {
     struct regmap *regmap;
     struct gpio_desc *reset;
+    struct delayed_work fault_work;
+    unsigned int profile_volume;
+    unsigned int vcalb;
+    bool faulted;
     bool active;
 };
 
+/* Attenuation in half dB. The high nibble counts 6 dB, not 8 dB. */
+static int aw1852_fade(struct aw1852 *aw, bool in)
+{
+    int attenuation = in ? AW1852_MUTE_HALF_DB : aw->profile_volume;
+    int target = in ? aw->profile_volume : AW1852_MUTE_HALF_DB;
+    unsigned int delay_us = in ? 100 : 500;
+    unsigned int value;
+    int ret;
+
+    for (;;) {
+        value = (attenuation / 12) << 4 | (attenuation % 12);
+        ret = regmap_update_bits(aw->regmap, AW1852_VOLUME, 0xff00, value << 8);
+        if (ret || attenuation == target)
+            return ret;
+        usleep_range(delay_us, delay_us + 20);
+        if (in)
+            attenuation = max(target, attenuation - AW1852_STEP_HALF_DB);
+        else
+            attenuation = min(target, attenuation + AW1852_STEP_HALF_DB);
+    }
+}
+
+static void aw1852_fault_work(struct work_struct *work)
+{
+    struct aw1852 *aw = container_of(to_delayed_work(work), struct aw1852,
+                                    fault_work);
+    unsigned int status = 0;
+    int ret = regmap_read(aw->regmap, AW1852_STATUS, &status);
+
+    if (ret || status & AW1852_FAULTS) {
+        regmap_update_bits(aw->regmap, AW1852_SYSCTRL2,
+                           AW1852_HMUTE, AW1852_HMUTE);
+        regmap_update_bits(aw->regmap, AW1852_SYSCTRL,
+                           AW1852_AMPPD | AW1852_PWDN, AW1852_AMPPD | AW1852_PWDN);
+        WRITE_ONCE(aw->faulted, true);
+        dev_err_ratelimited(regmap_get_device(aw->regmap),
+                            "playback fault: status=%#x read=%d\n", status, ret);
+        return;
+    }
+    schedule_delayed_work(&aw->fault_work, msecs_to_jiffies(500));
+}
+
 static int aw1852_stop(struct aw1852 *aw)
 {
-    int first, ret;
+    int first = 0, ret;
 
-    first = regmap_update_bits(aw->regmap, AW1852_SYSCTRL2,
-                              AW1852_HMUTE, AW1852_HMUTE);
+    cancel_delayed_work_sync(&aw->fault_work);
+    if (aw->active && !aw->faulted)
+        first = aw1852_fade(aw, false);
+    ret = regmap_update_bits(aw->regmap, AW1852_SYSCTRL2,
+                             AW1852_HMUTE, AW1852_HMUTE);
+    if (!first)
+        first = ret;
     ret = regmap_update_bits(aw->regmap, AW1852_SYSCTRL,
                              AW1852_AMPPD, AW1852_AMPPD);
     if (!first)
@@ -83,11 +140,37 @@ static bool aw1852_profile_register(unsigned int reg)
     }
 }
 
+static int aw1852_calibrate(struct aw1852 *aw)
+{
+    unsigned int ical, vcal, verify;
+    int ret;
+
+    ret = regmap_read(aw->regmap, AW1852_ICALK, &ical);
+    if (ret)
+        return ret;
+    ret = regmap_read(aw->regmap, AW1852_VCALK, &vcal);
+    if (ret)
+        return ret;
+    if (ical == 0xffff || vcal == 0xffff)
+        return -EIO;
+    /* Each factory trim is a signed ten-bit delta from 1000. */
+    aw->vcalb = 8192 * (1000 + sign_extend32(ical, 9)) /
+                       (1000 + sign_extend32(vcal, 9));
+    ret = regmap_write(aw->regmap, AW1852_VCALB, aw->vcalb);
+    if (ret)
+        return ret;
+    ret = regmap_read(aw->regmap, AW1852_VCALB, &verify);
+    if (ret)
+        return ret;
+    return verify == aw->vcalb ? 0 : -EIO;
+}
+
 static int aw1852_load_profile(struct device *dev, struct aw1852 *aw)
 {
     const struct firmware *fw;
     const char *name;
     unsigned int reg, value;
+    bool have_volume = false;
     size_t offset;
     int ret;
 
@@ -111,6 +194,20 @@ static int aw1852_load_profile(struct device *dev, struct aw1852 *aw)
             ret = -EINVAL;
             goto release;
         }
+        if (reg == AW1852_VOLUME) {
+            value = get_unaligned_le16(fw->data + offset + 2) >> 8;
+            aw->profile_volume = (value >> 4) * 12 + (value & 0x0f);
+            if (have_volume || (value & 0x0f) >= 12 ||
+                aw->profile_volume > AW1852_MUTE_HALF_DB) {
+                ret = -EINVAL;
+                goto release;
+            }
+            have_volume = true;
+        }
+    }
+    if (!have_volume) {
+        ret = -EINVAL;
+        goto release;
     }
     for (offset = 0; offset < fw->size; offset += 4) {
         reg = get_unaligned_le16(fw->data + offset);
@@ -121,14 +218,15 @@ static int aw1852_load_profile(struct device *dev, struct aw1852 *aw)
             value |= AW1852_HMUTE;
         else if (reg == AW1852_IRQ_MASK)
             value = 0xffff;
+        else if (reg == AW1852_VOLUME)
+            value = (value & 0x00ff) | 0xf000;
+        else if (reg == AW1852_VCALB)
+            continue;
         ret = regmap_write(aw->regmap, reg, value);
         if (ret)
             goto release;
     }
-    /* Start validation at -30 dB; do not enable full-scale factory gain.
-     * The device encodes 6-dB steps in the upper nibble, 0.5 dB below it.
-     */
-    ret = regmap_update_bits(aw->regmap, AW1852_VOLUME, 0xff00, 0x5000);
+    ret = aw1852_calibrate(aw);
 release:
     release_firmware(fw);
     return ret;
@@ -181,7 +279,11 @@ static int aw1852_mute_stream(struct snd_soc_dai *dai, int mute, int stream)
     if (mute)
         return aw1852_stop(aw);
     if (aw->active)
-        return 0;
+        return READ_ONCE(aw->faulted) ? -EIO : 0;
+    aw->faulted = false;
+    ret = regmap_update_bits(aw->regmap, AW1852_VOLUME, 0xff00, 0xf000);
+    if (ret)
+        goto fail;
 
     ret = regmap_update_bits(aw->regmap, AW1852_SYSCTRL, AW1852_PWDN, 0);
     if (ret)
@@ -204,7 +306,17 @@ static int aw1852_mute_stream(struct snd_soc_dai *dai, int mute, int stream)
     ret = regmap_update_bits(aw->regmap, AW1852_SYSCTRL2, AW1852_HMUTE, 0);
     if (ret)
         goto fail;
+    ret = aw1852_fade(aw, true);
+    if (ret)
+        goto fail;
+    ret = regmap_read(aw->regmap, AW1852_STATUS, &status);
+    if (ret || status & (AW1852_FAULTS | AW1852_NO_CLOCK)) {
+        if (!ret)
+            ret = -EIO;
+        goto fail;
+    }
     aw->active = true;
+    schedule_delayed_work(&aw->fault_work, msecs_to_jiffies(500));
     dev_info(dai->dev, "amplifier playback enabled, status=%#x\n", status);
     return 0;
 fail:
@@ -216,7 +328,9 @@ fail:
 static ssize_t status_show(struct device *dev, struct device_attribute *attr,
                            char *buf)
 {
-    static const unsigned int registers[] = { 0x01, 0x04, 0x05, 0x06, 0x07, 0x0c };
+    static const unsigned int registers[] = {
+        0x01, 0x04, 0x05, 0x06, 0x07, 0x0c, 0x12, 0x13, AW1852_VCALB
+    };
     struct aw1852 *aw = dev_get_drvdata(dev);
     unsigned int value;
     ssize_t length = 0;
@@ -276,7 +390,7 @@ static const struct regmap_config aw1852_regmap = {
     .reg_bits = 8,
     .val_bits = 16,
     .val_format_endian = REGMAP_ENDIAN_BIG,
-    .max_register = 0x78,
+    .max_register = AW1852_ICALK,
     .cache_type = REGCACHE_NONE,
 };
 
@@ -290,6 +404,7 @@ static int aw1852_probe(struct i2c_client *client)
     aw = devm_kzalloc(dev, sizeof(*aw), GFP_KERNEL);
     if (!aw)
         return -ENOMEM;
+    INIT_DELAYED_WORK(&aw->fault_work, aw1852_fault_work);
     aw->regmap = devm_regmap_init_i2c(client, &aw1852_regmap);
     if (IS_ERR(aw->regmap))
         return dev_err_probe(dev, PTR_ERR(aw->regmap), "regmap init failed\n");
@@ -317,7 +432,8 @@ static int aw1852_probe(struct i2c_client *client)
     ret = devm_snd_soc_register_component(dev, &aw1852_component, &aw1852_dai, 1);
     if (ret)
         return dev_err_probe(dev, ret, "ASoC registration failed\n");
-    dev_info(dev, "AW1852 amplifier ready, playback starts at -30 dB\n");
+    dev_info(dev, "AW1852 ready: profile attenuation=%u half-dB vcalb=%#x\n",
+             aw->profile_volume, aw->vcalb);
     return 0;
 }
 

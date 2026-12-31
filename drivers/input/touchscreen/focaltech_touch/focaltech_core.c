@@ -81,6 +81,7 @@ struct fts_ts_data *fts_data;
 *****************************************************************************/
 static int fts_ts_suspend(struct device *dev);
 static int fts_ts_resume(struct device *dev);
+static void s6_panel_work(struct work_struct *work);
 
 int fts_check_cid(struct fts_ts_data *ts_data, u8 id_h)
 {
@@ -119,7 +120,7 @@ int fts_wait_tp_to_valid(void)
 
     do {
         ret = fts_read_reg(FTS_REG_CHIP_ID, &idh);
-        if ((idh == chip_idh) || (fts_check_cid(ts_data, idh) == 0)) {
+        if (ret >= 0 && ((idh == chip_idh) || (fts_check_cid(ts_data, idh) == 0))) {
             FTS_INFO("TP Ready,Device ID:0x%02x", idh);
             return 0;
         } else
@@ -356,7 +357,8 @@ static int fts_get_ic_information(struct fts_ts_data *ts_data)
 
     do {
         ret = fts_read_reg(FTS_REG_CHIP_ID, &chip_id[0]);
-        ret = fts_read_reg(FTS_REG_CHIP_ID2, &chip_id[1]);
+        if (ret >= 0)
+            ret = fts_read_reg(FTS_REG_CHIP_ID2, &chip_id[1]);
         if ((ret < 0) || (0x0 == chip_id[0]) || (0x0 == chip_id[1])) {
             FTS_DEBUG("chip id read invalid, read:0x%02x%02x",
                       chip_id[0], chip_id[1]);
@@ -800,9 +802,9 @@ static int fts_read_parse_touchdata(struct fts_ts_data *data)
     if (data->ic_info.is_incell) {
         if ((data->point_num == 0x0F) && (buf[2] == 0xFF) && (buf[3] == 0xFF)
             && (buf[4] == 0xFF) && (buf[5] == 0xFF) && (buf[6] == 0xFF)) {
-            FTS_DEBUG("touch buff is 0xff, need recovery state");
             fts_release_all_finger();
-            fts_tp_state_recovery(data);
+            if (!data->panel_follower.funcs)
+                fts_tp_state_recovery(data);
             data->point_num = 0;
             return -EIO;
         }
@@ -862,7 +864,15 @@ static void fts_irq_read_report(void)
 #endif
 
     ret = fts_read_parse_touchdata(ts_data);
+    if (ret < 0 && READ_ONCE(ts_data->panel_on)) {
+        atomic_inc(&ts_data->bad_frames);
+        if (atomic_inc_return(&ts_data->bad_run) == 2)
+            mod_delayed_work(ts_data->ts_workqueue, &ts_data->panel_work,
+                             msecs_to_jiffies(90));
+    }
     if (ret == 0) {
+        atomic_set(&ts_data->bad_run, 0);
+        atomic_inc(&ts_data->good_frames);
         mutex_lock(&ts_data->report_mutex);
 #if FTS_MT_PROTOCOL_B_EN
         fts_input_report_b(ts_data);
@@ -1717,7 +1727,10 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
     ts_data->ts_workqueue = create_singlethread_workqueue("fts_wq");
     if (!ts_data->ts_workqueue) {
         FTS_ERROR("create fts workqueue fail");
+        ret = -ENOMEM;
+        goto err_bus_init;
     }
+    INIT_DELAYED_WORK(&ts_data->panel_work, s6_panel_work);
 
     spin_lock_init(&ts_data->irq_lock);
     mutex_init(&ts_data->report_mutex);
@@ -1985,6 +1998,37 @@ static int fts_ts_suspend_locked(struct device *dev)
     return 0;
 }
 
+/* The incell controller answers chip-ID reads before it starts scanning.
+ * Require a valid mode and a moving scan counter, even on an idle panel. */
+static int s6_touch_ready(struct fts_ts_data *ts)
+{
+    u8 hi, lo, mode, a, b;
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        if (!READ_ONCE(ts->panel_on))
+            return -ECANCELED;
+        if (fts_read_reg(FTS_REG_CHIP_ID, &hi) >= 0 &&
+            hi == ts->ic_info.ids.chip_idh &&
+            fts_read_reg(FTS_REG_CHIP_ID2, &lo) >= 0 &&
+            lo == ts->ic_info.ids.chip_idl &&
+            fts_read_reg(FTS_REG_WORKMODE, &mode) >= 0 &&
+            (mode & 0x70) == FTS_REG_WORKMODE_WORK_VALUE &&
+            fts_read_reg(FTS_REG_FLOW_WORK_CNT, &a) >= 0) {
+            msleep(48);
+            if (fts_read_reg(FTS_REG_FLOW_WORK_CNT, &b) >= 0 && b != a) {
+                ts->flow_last = b;
+                ts->flow_stalls = 0;
+                atomic_set(&ts->bad_run, 0);
+                return 0;
+            }
+        } else {
+            msleep(40);
+        }
+    }
+    return -ETIMEDOUT;
+}
+
 static int fts_ts_resume_locked(struct device *dev)
 {
     struct fts_ts_data *ts_data = dev_get_drvdata(dev);
@@ -2002,27 +2046,36 @@ static int fts_ts_resume_locked(struct device *dev)
 #if FTS_POWER_SOURCE_CUST_EN
         fts_power_source_resume(ts_data);
 #endif
-        fts_reset_proc(200);
     }
-    fts_reset_proc(200);
-    ret = fts_wait_tp_to_valid();
+    if (ts_data->panel_follower.funcs) {
+        if (!READ_ONCE(ts_data->panel_on))
+            return -EHOSTDOWN;
+        fts_reset_proc(120);
+        ret = s6_touch_ready(ts_data);
+    } else {
+        fts_reset_proc(200);
+        ret = fts_wait_tp_to_valid();
+    }
     if (ret) {
-        dev_err(dev, "touch not ready after resume: %d\n", ret);
+        if (ret != -ECANCELED)
+            dev_err(dev, "touch not ready after resume: %d\n", ret);
         return ret;
     }
+    if (ts_data->panel_follower.funcs && !READ_ONCE(ts_data->panel_on))
+        return -ECANCELED;
     fts_ex_mode_recovery(ts_data);
 
 #if FTS_ESDCHECK_EN
     fts_esdcheck_resume();
 #endif
 
+    ts_data->suspended = false;
     if (ts_data->gesture_mode) {
         fts_gesture_resume(ts_data);
     } else {
         fts_irq_enable();
     }
 
-    ts_data->suspended = false;
     FTS_FUNC_EXIT();
     return 0;
 }
@@ -2049,14 +2102,81 @@ static int fts_ts_resume(struct device *dev)
     return ret;
 }
 
+static void s6_panel_work(struct work_struct *work)
+{
+    struct fts_ts_data *ts = container_of(to_delayed_work(work),
+                                        struct fts_ts_data, panel_work);
+    unsigned int delay = 1700;
+    u8 flow;
+    int ret;
+
+    mutex_lock(&ts->state_lock);
+    if (!READ_ONCE(ts->panel_on))
+        goto out;
+    if (ts->fw_loading)
+        goto rearm;
+    if (!ts->suspended) {
+        ts->check_count++;
+        ret = fts_read_reg(FTS_REG_FLOW_WORK_CNT, &flow);
+        if (ret < 0 || flow == ts->flow_last)
+            ts->flow_stalls++;
+        else
+            ts->flow_stalls = 0;
+        if (ret >= 0)
+            ts->flow_last = flow;
+        if (ts->flow_stalls < 3 && atomic_read(&ts->bad_run) < 3) {
+            if (ts->flow_stalls)
+                delay = 120;
+            goto rearm;
+        }
+        if (time_before(jiffies, ts->reset_after))
+            goto rearm;
+        fts_irq_disable();
+        synchronize_irq(ts->irq);
+        ts->suspended = true;
+        ts->recovery_count++;
+        ts->reset_after = jiffies + 10 * HZ;
+        dev_warn_ratelimited(ts->dev, "touch restart: stalls=%u bad=%d\n",
+                             ts->flow_stalls, atomic_read(&ts->bad_run));
+    }
+
+    ret = fts_ts_resume_locked(ts->dev);
+    WRITE_ONCE(tp_status, !ts->suspended);
+    if (ret == -ECANCELED || ret == -EHOSTDOWN) {
+        ts->cancelled_count++;
+        goto out;
+    }
+    if (ret < 0) {
+        if (++ts->wake_attempts >= 3)
+            goto out;
+        ts->recovery_count++;
+        delay = 160 * ts->wake_attempts;
+    } else {
+        ts->wake_attempts = 0;
+        delay = 500;
+        dev_info(ts->dev, "touch scanning after display on: wake=%u recovery=%u\n",
+                 ts->wake_count, ts->recovery_count);
+    }
+rearm:
+    if (READ_ONCE(ts->panel_on))
+        queue_delayed_work(ts->ts_workqueue, &ts->panel_work,
+                           msecs_to_jiffies(delay));
+out:
+    mutex_unlock(&ts->state_lock);
+}
+
 static ssize_t panel_state_show(struct device *dev,
                                struct device_attribute *attr, char *buf)
 {
     struct fts_ts_data *ts = dev_get_drvdata(dev);
     ssize_t n;
     mutex_lock(&ts->state_lock);
-    n = sysfs_emit(buf, "suspended=%u irq_disabled=%u follower=%u\n",
-                   ts->suspended, ts->irq_disabled, ts->panel_registered);
+    n = sysfs_emit(buf, "suspended=%u irq_disabled=%u follower=%u on=%u wakes=%u "
+                   "checks=%u stalls=%u recoveries=%u cancelled=%u bad=%d good=%d\n",
+                   ts->suspended, ts->irq_disabled, ts->panel_registered,
+                   ts->panel_on, ts->wake_count, ts->check_count, ts->flow_stalls,
+                   ts->recovery_count, ts->cancelled_count, atomic_read(&ts->bad_frames),
+                   atomic_read(&ts->good_frames));
     mutex_unlock(&ts->state_lock);
     return n;
 }
@@ -2065,21 +2185,47 @@ static DEVICE_ATTR_RO(panel_state);
 #if IS_REACHABLE(CONFIG_DRM_PANEL)
 static int s6_touch_panel_prepared(struct drm_panel_follower *follower)
 {
+    /* Exit Sleep is not Display On. Wait for panel_enabled. */
+    return 0;
+}
+
+static void s6_touch_panel_enabled(struct drm_panel_follower *follower)
+{
     struct fts_ts_data *ts = container_of(follower, struct fts_ts_data, panel_follower);
-    dev_info(ts->dev, "panel prepared: resume touch\n");
-    return fts_ts_resume(ts->dev);
+
+    mutex_lock(&ts->state_lock);
+    ts->wake_count++;
+    ts->wake_attempts = 0;
+    ts->reset_after = jiffies;
+    WRITE_ONCE(ts->panel_on, true);
+    mod_delayed_work(ts->ts_workqueue, &ts->panel_work, msecs_to_jiffies(16));
+    mutex_unlock(&ts->state_lock);
+}
+
+static void s6_touch_panel_disabling(struct drm_panel_follower *follower)
+{
+    struct fts_ts_data *ts = container_of(follower, struct fts_ts_data, panel_follower);
+
+    WRITE_ONCE(ts->panel_on, false);
+    /* Drain IRQ producers before cancelling. Never hold state_lock while
+     * waiting on a worker that acquires it. */
+    fts_ts_suspend(ts->dev);
+    cancel_delayed_work_sync(&ts->panel_work);
 }
 
 static int s6_touch_panel_unpreparing(struct drm_panel_follower *follower)
 {
     struct fts_ts_data *ts = container_of(follower, struct fts_ts_data, panel_follower);
-    dev_info(ts->dev, "panel unpreparing: suspend touch before panel power off\n");
-    return fts_ts_suspend(ts->dev);
+    if (READ_ONCE(ts->panel_on))
+        s6_touch_panel_disabling(follower);
+    return 0;
 }
 
 static const struct drm_panel_follower_funcs s6_panel_follower_funcs = {
     .panel_prepared = s6_touch_panel_prepared,
     .panel_unpreparing = s6_touch_panel_unpreparing,
+    .panel_enabled = s6_touch_panel_enabled,
+    .panel_disabling = s6_touch_panel_disabling,
 };
 #endif
 
@@ -2194,7 +2340,7 @@ static int fts_ts_probe(struct i2c_client *client)
     fts_data = ts_data;
     ts_data->client = client;
     ts_data->dev = &client->dev;
-    ts_data->log_level = 1;
+    ts_data->log_level = 0;
     ts_data->fw_is_running = 0;
     ts_data->bus_type = BUS_TYPE_I2C;
     i2c_set_clientdata(client, ts_data);
@@ -2235,7 +2381,7 @@ static int fts_ts_probe(struct i2c_client *client)
            goto err_ctrl;
 #if IS_REACHABLE(CONFIG_DRM_PANEL)
        if (drm_is_panel_follower(ts_data->dev)) {
-           /* Start quiescent. Registration resumes immediately if already prepared. */
+           /* Start quiescent until the display is enabled. */
            fts_ts_suspend(ts_data->dev);
            ts_data->panel_follower.funcs = &s6_panel_follower_funcs;
            ret = drm_panel_add_follower(ts_data->dev, &ts_data->panel_follower);
@@ -2274,6 +2420,7 @@ static void fts_ts_remove(struct i2c_client *client)
         drm_panel_remove_follower(&ts->panel_follower);
 #endif
     cancel_work_sync(&ts->resume_work);
+    cancel_delayed_work_sync(&ts->panel_work);
     device_destroy(cls, MKDEV(major, 0));
     class_destroy(cls);
     unregister_chrdev(major, "tp_ctrl");

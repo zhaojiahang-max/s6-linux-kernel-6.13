@@ -1,0 +1,4751 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// #246c embedded tree; property bytes preserved during decompilation.
+/dts-v1/;
+
+/ {
+	interrupt-parent = <0x1>;
+	#address-cells = <0x2>;
+	#size-cells = <0x2>;
+	model = "IDP";
+	compatible = "qcom,sdmmagpiep-idp", "qcom,sdmmagpiep", "qcom,idp", "eebbk,h130", "qcom,sm7150";
+	qcom,msm-id = <0x16e 0x0>;
+	qcom,board-id = "", "", "", "\"", "", "", "";
+	qcom,msm-name = "SDMMAGPIEP";
+	qcom,pmic-name = "PM6150";
+	chassis-type = "tablet";
+	gpio-keys {
+		pinctrl-0 = <0xfd>;
+		pinctrl-names = "default";
+		label = "gpio-keys";
+		compatible = "gpio-keys";
+		key-volume-up {
+			wakeup-source;
+			debounce-interval = <0xf>;
+			linux,code = <0x73>;
+			gpios = <0xa1 0x2 0x1>;
+			label = "volume_up";
+		};
+	};
+	aliases {
+		mmc1 = "/soc/mmc@7c4000";
+		mmc2 = "/soc/mmc@8804000";
+		i2c0 = "/soc/geniqup@8c0000/i2c@880000";
+		i2c1 = "/soc/geniqup@8c0000/i2c@884000";
+		i2c2 = "/soc/geniqup@8c0000/i2c@888000";
+		i2c3 = "/soc/geniqup@8c0000/i2c@88c000";
+		i2c4 = "/soc/geniqup@8c0000/i2c@890000";
+		i2c6 = "/soc/geniqup@ac0000/i2c@a80000";
+		i2c7 = "/soc/geniqup@ac0000/i2c@a84000";
+		i2c8 = "/soc/geniqup@ac0000/i2c@a88000";
+		i2c9 = "/soc/geniqup@ac0000/i2c@a8c000";
+		i2c10 = "/soc/geniqup@ac0000/i2c@a90000";
+		i2c11 = "/soc/geniqup@ac0000/i2c@a94000";
+		spi0 = "/soc/geniqup@8c0000/spi@880000";
+		spi1 = "/soc/geniqup@8c0000/spi@884000";
+		spi3 = "/soc/geniqup@8c0000/spi@88c000";
+		spi4 = "/soc/geniqup@8c0000/spi@890000";
+		spi6 = "/soc/geniqup@ac0000/spi@a80000";
+		spi7 = "/soc/geniqup@ac0000/spi@a84000";
+		spi8 = "/soc/geniqup@ac0000/spi@a88000";
+		spi10 = "/soc/geniqup@ac0000/spi@a90000";
+		spi11 = "/soc/geniqup@ac0000/spi@a94000";
+		serial0 = "/soc/geniqup@ac0000/serial@a88000";
+		serial1 = "/soc/geniqup@8c0000/serial@88c000";
+		wifi0 = "/soc/wifi@18800000";
+		bluetooth0 = "/soc/geniqup@8c0000/serial@88c000/bluetooth";
+	};
+	chosen {
+		#address-cells = <0x2>;
+		#size-cells = <0x2>;
+		ranges;
+		stdout-path = "serial0:115200n8";
+		bootargs = "earlycon console=ttyMSM0,115200";
+		framebuffer@9c000000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0 0x9c000000 0x0 0xd48000>;
+			width = <0x640>;
+			height = <0x880>;
+			stride = <0x1900>;
+			format = "a8r8g8b8";
+			display = <0x2>;
+			clocks = <0x3 0x18>;
+		};
+	};
+	clocks {
+		xo-board {
+			compatible = "fixed-clock";
+			clock-frequency = <0x249f000>;
+			#clock-cells = "", "", "", "";
+			phandle = <0xb0>;
+		};
+		sleep-clk {
+			compatible = "fixed-clock";
+			clock-frequency = "", "", "}";
+			#clock-cells = "", "", "", "";
+			phandle = <0x34>;
+		};
+	};
+	cpus {
+		#address-cells = <0x2>;
+		#size-cells = "", "", "", "";
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = "", "", "", "", "", "", "", "";
+			clocks = <0x4 0x0>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0x8>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0x9>;
+			capacity-dmips-mhz = <0x1e8>;
+			dynamic-power-coefficient = <0x89>;
+			qcom,freq-domain = <0x4 0x0>;
+			operating-points-v2 = <0xa>;
+			#cooling-cells = <0x2>;
+			phandle = <0x1b>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0x9>;
+				l3-cache {
+					compatible = "cache";
+					cache-level = <0x3>;
+					cache-unified;
+					phandle = <0xb>;
+				};
+			};
+		};
+		cpu@100 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x100>;
+			clocks = <0x4 0x0>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0xc>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0xd>;
+			capacity-dmips-mhz = <0x1e8>;
+			dynamic-power-coefficient = <0x89>;
+			qcom,freq-domain = <0x4 0x0>;
+			operating-points-v2 = <0xa>;
+			#cooling-cells = <0x2>;
+			phandle = <0x1c>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0xd>;
+			};
+		};
+		cpu@200 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x200>;
+			clocks = <0x4 0x0>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0xe>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0xf>;
+			capacity-dmips-mhz = <0x1e8>;
+			dynamic-power-coefficient = <0x89>;
+			qcom,freq-domain = <0x4 0x0>;
+			operating-points-v2 = <0xa>;
+			#cooling-cells = <0x2>;
+			phandle = <0x1d>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0xf>;
+			};
+		};
+		cpu@300 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x300>;
+			clocks = <0x4 0x0>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0x10>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0x11>;
+			capacity-dmips-mhz = <0x1e8>;
+			dynamic-power-coefficient = <0x89>;
+			qcom,freq-domain = <0x4 0x0>;
+			operating-points-v2 = <0xa>;
+			#cooling-cells = <0x2>;
+			phandle = <0x1e>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0x11>;
+			};
+		};
+		cpu@400 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x400>;
+			clocks = <0x4 0x0>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0x12>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0x13>;
+			capacity-dmips-mhz = <0x1e8>;
+			dynamic-power-coefficient = <0x89>;
+			qcom,freq-domain = <0x4 0x0>;
+			operating-points-v2 = <0xa>;
+			#cooling-cells = <0x2>;
+			phandle = <0x1f>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0x13>;
+			};
+		};
+		cpu@500 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x500>;
+			clocks = <0x4 0x0>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0x14>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0x15>;
+			capacity-dmips-mhz = <0x1e8>;
+			dynamic-power-coefficient = <0x89>;
+			qcom,freq-domain = <0x4 0x0>;
+			operating-points-v2 = <0xa>;
+			#cooling-cells = <0x2>;
+			phandle = <0x20>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0x15>;
+			};
+		};
+		cpu@600 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x600>;
+			clocks = <0x4 0x1>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0x16>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0x17>;
+			capacity-dmips-mhz = <0x400>;
+			dynamic-power-coefficient = <0x1e0>;
+			qcom,freq-domain = <0x4 0x1>;
+			operating-points-v2 = <0x18>;
+			#cooling-cells = <0x2>;
+			phandle = <0x21>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0x17>;
+			};
+		};
+		cpu@700 {
+			device_type = "cpu";
+			compatible = "qcom,kryo470";
+			reg = <0x0 0x700>;
+			clocks = <0x4 0x1>;
+			interconnects = <0x5 0x0 0x3 0x6 0x1 0x3 0x7 0x0 0x7 0x1>;
+			power-domains = <0x19>;
+			power-domain-names = "psci";
+			enable-method = "psci";
+			next-level-cache = <0x1a>;
+			capacity-dmips-mhz = <0x400>;
+			dynamic-power-coefficient = <0x1e0>;
+			qcom,freq-domain = <0x4 0x1>;
+			operating-points-v2 = <0x18>;
+			#cooling-cells = <0x2>;
+			phandle = <0x22>;
+			l2-cache {
+				compatible = "cache";
+				cache-level = <0x2>;
+				cache-unified;
+				next-level-cache = <0xb>;
+				phandle = <0x1a>;
+			};
+		};
+		cpu-map {
+			cluster0 {
+				core0 {
+					cpu = <0x1b>;
+				};
+				core1 {
+					cpu = <0x1c>;
+				};
+				core2 {
+					cpu = <0x1d>;
+				};
+				core3 {
+					cpu = <0x1e>;
+				};
+				core4 {
+					cpu = <0x1f>;
+				};
+				core5 {
+					cpu = <0x20>;
+				};
+				core6 {
+					cpu = <0x21>;
+				};
+				core7 {
+					cpu = <0x22>;
+				};
+			};
+		};
+		idle-states {
+			entry-method = "psci";
+			cpu-sleep-0-0 {
+				compatible = "arm,idle-state";
+				idle-state-name = "little-power-collapse";
+				arm,psci-suspend-param = <0x40000003>;
+				entry-latency-us = <0x225>;
+				exit-latency-us = <0x385>;
+				min-residency-us = <0x6ee>;
+				local-timer-stop;
+				phandle = <0x29>;
+			};
+			cpu-sleep-0-1 {
+				compatible = "arm,idle-state";
+				idle-state-name = "little-rail-power-collapse";
+				arm,psci-suspend-param = <0x40000004>;
+				entry-latency-us = <0x2be>;
+				exit-latency-us = <0x393>;
+				min-residency-us = <0xfa1>;
+				local-timer-stop;
+				phandle = <0x2a>;
+			};
+			cpu-sleep-1-0 {
+				compatible = "arm,idle-state";
+				idle-state-name = "big-power-collapse";
+				arm,psci-suspend-param = <0x40000003>;
+				entry-latency-us = <0x20b>;
+				exit-latency-us = <0x4dc>;
+				min-residency-us = <0x89f>;
+				local-timer-stop;
+				phandle = <0x2b>;
+			};
+			cpu-sleep-1-1 {
+				compatible = "arm,idle-state";
+				idle-state-name = "big-rail-power-collapse";
+				arm,psci-suspend-param = <0x40000004>;
+				entry-latency-us = <0x20e>;
+				exit-latency-us = <0x73e>;
+				min-residency-us = <0x15b3>;
+				local-timer-stop;
+				phandle = <0x2c>;
+			};
+		};
+		domain-idle-states {
+			cluster-sleep-0 {
+				compatible = "domain-idle-state";
+				arm,psci-suspend-param = <0x41000044>;
+				entry-latency-us = <0xac0>;
+				exit-latency-us = <0xbe8>;
+				min-residency-us = <0x17e6>;
+				phandle = <0x2d>;
+			};
+			cluster-sleep-1 {
+				compatible = "domain-idle-state";
+				arm,psci-suspend-param = <0x41001244>;
+				entry-latency-us = <0xe36>;
+				exit-latency-us = <0x11d2>;
+				min-residency-us = <0x2113>;
+				phandle = <0x2e>;
+			};
+			cluster-sleep-2 {
+				compatible = "domain-idle-state";
+				arm,psci-suspend-param = <0x4100b244>;
+				entry-latency-us = <0xcbf>;
+				exit-latency-us = <0x19a2>;
+				min-residency-us = <0x2662>;
+				phandle = <0x2f>;
+			};
+		};
+	};
+	firmware {
+		scm {
+			compatible = "qcom,scm-sm7150", "qcom,scm";
+			interconnects = <0x23 0x4 0x7 0x6 0x1 0x7>;
+			qsee-shared-memory {
+				memory-region = <0xec>;
+			};
+		};
+		android {
+			compatible = "android,firmware";
+			boot_devices = "soc/1d84000.ufshc";
+			vbmeta {
+				parts = "vbmeta,boot,system,vendor,dtbo,recovery";
+				compatible = "android,vbmeta";
+			};
+		};
+	};
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x1 0xfba00000>;
+	};
+	opp-table-cpu0 {
+		compatible = "operating-points-v2";
+		opp-shared;
+		phandle = <0xa>;
+		opp-300000000 {
+			opp-hz = <0x0 0x11e1a300>;
+			opp-peak-kBps = <0x30d400 0x927c00>;
+		};
+		opp-576000000 {
+			opp-hz = <0x0 0x22551000>;
+			opp-peak-kBps = <0x30d400 0x10fe000>;
+		};
+		opp-768000000 {
+			opp-hz = <0x0 0x2dc6c000>;
+			opp-peak-kBps = <0x493e00 0x1770000>;
+		};
+		opp-1017600000 {
+			opp-hz = <0x0 0x3ca75800>;
+			opp-peak-kBps = <0x493e00 0x1cb6000>;
+		};
+		opp-1248000000 {
+			opp-hz = <0x0 0x4a62f800>;
+			opp-peak-kBps = <0x6e1b80 0x2454000>;
+		};
+		opp-1324800000 {
+			opp-hz = <0x0 0x4ef6d800>;
+			opp-peak-kBps = <0x6e1b80 0x27d8000>;
+		};
+		opp-1497600000 {
+			opp-hz = <0x0 0x59439000>;
+			opp-peak-kBps = <0x858b80 0x2c88000>;
+		};
+		opp-1612800000 {
+			opp-hz = "", "", "", "", "`!`";
+			opp-peak-kBps = <0x858b80 0x2c88000>;
+		};
+		opp-1708800000 {
+			opp-hz = <0x0 0x65da3800>;
+			opp-peak-kBps = <0x858b80 0x2c88000>;
+		};
+		opp-1804800000 {
+			opp-hz = <0x0 0x6b931000>;
+			opp-peak-kBps = <0xbb8000 0x2c88000>;
+		};
+	};
+	opp-table-cpu6 {
+		compatible = "operating-points-v2";
+		opp-shared;
+		phandle = <0x18>;
+		opp-300000000 {
+			opp-hz = <0x0 0x11e1a300>;
+			opp-peak-kBps = <0x30d400 0x927c00>;
+		};
+		opp-652800000 {
+			opp-hz = <0x0 0x26e8f000>;
+			opp-peak-kBps = <0x30d400 0x13ec000>;
+		};
+		opp-806400000 {
+			opp-hz = <0x0 0x3010b000>;
+			opp-peak-kBps = <0x30d400 0x1770000>;
+		};
+		opp-979200000 {
+			opp-hz = "", "", "", "", ":]h";
+			opp-peak-kBps = <0x30d400 0x1cb6000>;
+		};
+		opp-1094400000 {
+			opp-hz = "", "", "", "", "A;8";
+			opp-peak-kBps = <0x493e00 0x1cb6000>;
+		};
+		opp-1209600000 {
+			opp-hz = <0x0 0x48190800>;
+			opp-peak-kBps = <0x493e00 0x2454000>;
+		};
+		opp-1324800000 {
+			opp-hz = <0x0 0x4ef6d800>;
+			opp-peak-kBps = <0x858b80 0x27d8000>;
+		};
+		opp-1555200000 {
+			opp-hz = <0x0 0x5cb27800>;
+			opp-peak-kBps = <0xbb8000 0x2c88000>;
+		};
+		opp-1708800000 {
+			opp-hz = <0x0 0x65da3800>;
+			opp-peak-kBps = <0xf84a80 0x2c88000>;
+		};
+		opp-1843200000 {
+			opp-hz = <0x0 0x6ddd0000>;
+			opp-peak-kBps = <0xf84a80 0x2c88000>;
+		};
+		opp-1939200000 {
+			opp-hz = <0x0 0x7395d800>;
+			opp-peak-kBps = <0xf84a80 0x2c88000>;
+		};
+		opp-2169600000 {
+			opp-hz = <0x0 0x81517800>;
+			opp-peak-kBps = <0xf84a80 0x2c88000>;
+		};
+		opp-2208000000 {
+			opp-hz = <0x0 0x839b6800>;
+			opp-peak-kBps = <0xf84a80 0x2c88000>;
+		};
+		opp-2304000000 {
+			opp-hz = <0x0 0x89544000>;
+			opp-peak-kBps = <0xf84a80 0x2c88000>;
+		};
+	};
+	opp-table {
+		compatible = "operating-points-v2";
+		phandle = <0x9c>;
+		opp-180000000 {
+			opp-hz = <0x0 0xaba9500>;
+			required-opps = <0x24>;
+		};
+		opp-275000000 {
+			opp-hz = <0x0 0x10642ac0>;
+			required-opps = <0x25>;
+		};
+		opp-358000000 {
+			opp-hz = <0x0 0x1556a580>;
+			required-opps = <0x26>;
+		};
+	};
+	opp-table-qup {
+		compatible = "operating-points-v2";
+		phandle = <0x3b>;
+		opp-75000000 {
+			opp-hz = <0x0 0x47868c0>;
+			required-opps = <0x24>;
+		};
+		opp-100000000 {
+			opp-hz = <0x0 0x5f5e100>;
+			required-opps = <0x25>;
+		};
+		opp-128000000 {
+			opp-hz = <0x0 0x7a12000>;
+			required-opps = <0x27>;
+		};
+	};
+	pmu-a55 {
+		compatible = "arm,cortex-a55-pmu";
+		interrupts = <0x1 0x7 0x8>;
+	};
+	pmu-a76 {
+		compatible = "arm,cortex-a78-pmu";
+		interrupts = <0x1 0x7 0x8>;
+	};
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+		power-domain-cpu0 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x29 0x2a>;
+			phandle = <0x8>;
+		};
+		power-domain-cpu1 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x29 0x2a>;
+			phandle = <0xc>;
+		};
+		power-domain-cpu2 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x29 0x2a>;
+			phandle = <0xe>;
+		};
+		power-domain-cpu3 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x29 0x2a>;
+			phandle = <0x10>;
+		};
+		power-domain-cpu4 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x29 0x2a>;
+			phandle = <0x12>;
+		};
+		power-domain-cpu5 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x29 0x2a>;
+			phandle = <0x14>;
+		};
+		power-domain-cpu6 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x2b 0x2c>;
+			phandle = <0x16>;
+		};
+		power-domain-cpu7 {
+			#power-domain-cells = "", "", "", "";
+			power-domains = <0x28>;
+			domain-idle-states = <0x2b 0x2c>;
+			phandle = <0x19>;
+		};
+		power-domain-cpu-cluster0 {
+			#power-domain-cells = "", "", "", "";
+			domain-idle-states = <0x2d 0x2e 0x2f>;
+			phandle = <0x28>;
+		};
+	};
+	reserved-memory {
+		#address-cells = <0x2>;
+		#size-cells = <0x2>;
+		ranges;
+		qseecom-ta {
+			size = <0x0 0x1000000>;
+			alignment = "", "", "", "", "", "@", "";
+			reusable;
+			alloc-ranges = <0x0 0x0 0x0 0xffffffff>;
+			compatible = "shared-dma-pool";
+		};
+		hypervisor@85700000 {
+			reg = <0x0 0x85700000 0x0 0x600000>;
+			no-map;
+		};
+		xbl@85d00000 {
+			reg = <0x0 0x85d00000 0x0 0x200000>;
+			no-map;
+		};
+		aop@85f00000 {
+			reg = <0x0 0x85f00000 0x0 0x20000>;
+			no-map;
+		};
+		aop-cmd-db@85f20000 {
+			compatible = "qcom,cmd-db";
+			reg = <0x0 0x85f20000 0x0 0x20000>;
+			no-map;
+		};
+		sec-apps@85fff000 {
+			reg = <0x0 0x85fff000 0x0 0x1000>;
+			no-map;
+		};
+		smem@86000000 {
+			reg = <0x0 0x86000000 0x0 0x200000>;
+			no-map;
+			phandle = <0x30>;
+		};
+		trust-zone@86200000 {
+			reg = <0x0 0x86200000 0x0 0x2d00000>;
+			no-map;
+		};
+		camera@8ab00000 {
+			reg = <0x0 0x8ab00000 0x0 0x500000>;
+			no-map;
+		};
+		mpss@8b000000 {
+			reg = <0x0 0x8b000000 0x0 0x8400000>;
+			no-map;
+			phandle = <0x79>;
+		};
+		venus@93400000 {
+			reg = <0x0 0x93400000 0x0 0x500000>;
+			no-map;
+			phandle = <0x93>;
+		};
+		cdsp@93900000 {
+			reg = <0x0 0x93900000 0x0 0x1e00000>;
+			no-map;
+			phandle = <0x76>;
+		};
+		adsp@95700000 {
+			reg = <0x0 0x95700000 0x0 0x1e00000>;
+			no-map;
+			phandle = <0x73>;
+		};
+		wlan-msa@97500000 {
+			reg = <0x0 0x97500000 0x0 0x180000>;
+			no-map;
+			phandle = <0xb7>;
+		};
+		npu@97680000 {
+			reg = <0x0 0x97680000 0x0 0x80000>;
+			no-map;
+		};
+		ipa-fw@97700000 {
+			reg = <0x0 0x97700000 0x0 0x10000>;
+			no-map;
+		};
+		ipa-gsi@97710000 {
+			reg = <0x0 0x97710000 0x0 0x5000>;
+			no-map;
+		};
+		gpu@97715000 {
+			reg = <0x0 0x97715000 0x0 0x2000>;
+			no-map;
+			phandle = <0x7f>;
+		};
+		qseecom@9e400000 {
+			phandle = <0xec>;
+			compatible = "shared-dma-pool";
+			reg = <0x0 0x9e400000 0x0 0x1400000>;
+			no-map;
+		};
+		sec-cdsp@9f800000 {
+			reg = <0x0 0x9f800000 0x0 0x1e00000>;
+			no-map;
+		};
+		dfps-data@9e300000 {
+			reg = <0x0 0x9d700000 0x0 0x100000>;
+			no-map;
+		};
+		splash@9c000000 {
+			reg = <0x0 0x9c000000 0x0 0x1700000>;
+			no-map;
+		};
+		rmtfs {
+			compatible = "qcom,rmtfs-mem";
+			size = "", "", "", "", "", "  ";
+			alignment = <0x0 0x1000>;
+			alloc-ranges = <0x0 0x80000000 0x0 0x80000000>;
+			no-map;
+			qcom,client-id = <0x1>;
+			qcom,vmid = <0xf>;
+			qcom,use-guard-pages;
+		};
+		ramoops@a2100000 {
+			compatible = "ramoops";
+			reg = <0x0 0xa2100000 0x0 0x80000>;
+			record-size = <0x20000>;
+			console-size = <0x20000>;
+			pmsg-size = <0x20000>;
+		};
+	};
+	smem {
+		compatible = "qcom,smem";
+		memory-region = <0x30>;
+		hwlocks = <0x31 0x3>;
+	};
+	smp2p-adsp {
+		compatible = "qcom,smp2p";
+		qcom,smem = <0x1bb 0x1ad>;
+		interrupts = <0x0 0xac 0x1>;
+		mboxes = <0x32 0x1a>;
+		qcom,local-pid = "", "", "", "";
+		qcom,remote-pid = <0x2>;
+		master-kernel {
+			qcom,entry-name = "master-kernel";
+			#qcom,smem-state-cells = <0x1>;
+			phandle = <0x74>;
+		};
+		slave-kernel {
+			qcom,entry-name = "slave-kernel";
+			interrupt-controller;
+			#interrupt-cells = <0x2>;
+			phandle = <0x72>;
+		};
+	};
+	smp2p-cdsp {
+		compatible = "qcom,smp2p";
+		qcom,smem = <0x5e 0x1b0>;
+		interrupts = <0x0 0x240 0x1>;
+		mboxes = <0x32 0x6>;
+		qcom,local-pid = "", "", "", "";
+		qcom,remote-pid = <0x5>;
+		master-kernel {
+			qcom,entry-name = "master-kernel";
+			#qcom,smem-state-cells = <0x1>;
+			phandle = <0x77>;
+		};
+		slave-kernel {
+			qcom,entry-name = "slave-kernel";
+			interrupt-controller;
+			#interrupt-cells = <0x2>;
+			phandle = <0x75>;
+		};
+	};
+	smp2p-modem {
+		compatible = "qcom,smp2p";
+		interrupts = <0x0 0x1c3 0x1>;
+		mboxes = <0x32 0xe>;
+		qcom,smem = <0x1b3 0x1ac>;
+		qcom,local-pid = "", "", "", "";
+		qcom,remote-pid = <0x1>;
+		master-kernel {
+			qcom,entry-name = "master-kernel";
+			#qcom,smem-state-cells = <0x1>;
+			phandle = <0x7a>;
+		};
+		slave-kernel {
+			qcom,entry-name = "slave-kernel";
+			interrupt-controller;
+			#interrupt-cells = <0x2>;
+			phandle = <0x78>;
+		};
+		ipa-ap-to-modem {
+			qcom,entry-name = "ipa";
+			#qcom,smem-state-cells = <0x1>;
+			phandle = <0x70>;
+		};
+		ipa-modem-to-ap {
+			qcom,entry-name = "ipa";
+			interrupt-controller;
+			#interrupt-cells = <0x2>;
+			phandle = <0x6e>;
+		};
+	};
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <0x2>;
+		#size-cells = <0x2>;
+		ranges = <0x0 0x0 0x0 0x0 0x10 0x0>;
+		dma-ranges = <0x0 0x0 0x0 0x0 0x10 0x0>;
+		bbk_vib_pwm {
+			status = "okay";
+			clock-names = "gp2_clk";
+			clocks = <0x3 0x1c>;
+			pinctrl-2 = <0x101>;
+			pinctrl-1 = <0x100>;
+			pinctrl-0 = <0xff>;
+			pinctrl-names = "vib_pwm_active", "vib_pwm_suspend", "vib_pwm_idconfig";
+			id-gpio = <0x54 0x19 0x0>;
+			dir-gpio = <0x54 0x1a 0x0>;
+			sleep-gpio = <0x54 0x1d 0x0>;
+			enable-gpio = <0x54 0x17 0x0>;
+			boost-gpio = <0x54 0x18 0x0>;
+			compatible = "bbk,vib_pwm_control";
+		};
+		clock-controller@100000 {
+			compatible = "qcom,sm7150-gcc";
+			reg = <0x0 0x100000 0x0 0x1f0000>;
+			clocks = <0x33 0x0 0x33 0x1 0x34>;
+			#clock-cells = <0x1>;
+			#reset-cells = <0x1>;
+			#power-domain-cells = <0x1>;
+			phandle = <0x3>;
+		};
+		efuse@784000 {
+			compatible = "qcom,sm7150-qfprom", "qcom,qfprom";
+			reg = <0x0 0x784000 0x0 0x8ff>;
+			#address-cells = <0x1>;
+			#size-cells = <0x1>;
+			gpu-speed-bin@1a2 {
+				reg = <0x1a2 0x2>;
+				bits = <0x5 0x8>;
+				phandle = <0x7e>;
+			};
+		};
+		dma-controller@800000 {
+			compatible = "qcom,sm7150-gpi-dma", "qcom,sdm845-gpi-dma";
+			reg = <0x0 0x800000 0x0 0x60000>;
+			interrupts = <0x0 0xf4 0x4 0x0 0xf5 0x4 0x0 0xf6 0x4 0x0 0xf7 0x4 0x0 0xf8 0x4 0x0 0xf9 0x4 0x0 0xfa 0x4 0x0 0xfb 0x4>;
+			dma-channels = <0x8>;
+			dma-channel-mask = <0xf>;
+			#dma-cells = <0x3>;
+			iommus = <0x35 0x216 0x0>;
+			dma-coherent;
+			status = "disabled";
+			phandle = <0x39>;
+		};
+		geniqup@8c0000 {
+			compatible = "qcom,geni-se-qup";
+			reg = <0x0 0x8c0000 0x0 0x6000>;
+			clocks = <0x3 0x5d 0x3 0x5e>;
+			clock-names = "m-ahb", "s-ahb";
+			iommus = <0x35 0x203 0x0>;
+			dma-coherent;
+			#address-cells = <0x2>;
+			#size-cells = <0x2>;
+			ranges;
+			status = "okay";
+			i2c@880000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0x880000 0x0 0x4000>;
+				interrupts = <0x0 0x259 0x4>;
+				clocks = <0x3 0x3b>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x0 0x3 0x39 0x1 0x0 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x3a>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@880000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0x880000 0x0 0x4000>;
+				interrupts = <0x0 0x259 0x4>;
+				clocks = <0x3 0x3b>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x0 0x1 0x39 0x1 0x0 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x3c 0x3d>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			i2c@884000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0x884000 0x0 0x4000>;
+				interrupts = <0x0 0x25a 0x4>;
+				clocks = <0x3 0x3d>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x1 0x3 0x39 0x1 0x1 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x3e>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@884000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0x884000 0x0 0x4000>;
+				interrupts = <0x0 0x25a 0x4>;
+				clocks = <0x3 0x3d>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x1 0x1 0x39 0x1 0x1 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x3f 0x40>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			i2c@888000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0x888000 0x0 0x4000>;
+				interrupts = <0x0 0x25b 0x4>;
+				clocks = <0x3 0x3f>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x2 0x3 0x39 0x1 0x2 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x41>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			i2c@88c000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0x88c000 0x0 0x4000>;
+				interrupts = <0x0 0x25c 0x4>;
+				clocks = <0x3 0x41>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x3 0x3 0x39 0x1 0x3 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x42>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@88c000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0x88c000 0x0 0x4000>;
+				interrupts = <0x0 0x25c 0x4>;
+				clocks = <0x3 0x41>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x3 0x1 0x39 0x1 0x3 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x43 0x44>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			serial@88c000 {
+				compatible = "qcom,geni-uart";
+				reg = <0x0 0x88c000 0x0 0x4000>;
+				interrupts = <0x0 0x25c 0x4>;
+				clocks = <0x3 0x41>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x45 0x1 0x7 0x5 0xc 0x7>;
+				interconnect-names = "qup-core", "qup-config";
+				pinctrl-0 = <0x46>;
+				pinctrl-names = "default";
+				status = "okay";
+				bluetooth {
+					compatible = "qcom,wcn3990-bt";
+					vddio-supply = <0x47>;
+					vddxo-supply = <0x48>;
+					vddrf-supply = <0x49>;
+					vddch0-supply = <0x4a>;
+					max-speed = <0x30d400>;
+				};
+			};
+			i2c@890000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0x890000 0x0 0x4000>;
+				interrupts = <0x0 0x25d 0x4>;
+				clocks = <0x3 0x43>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x4 0x3 0x39 0x1 0x4 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x4b>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@890000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0x890000 0x0 0x4000>;
+				interrupts = <0x0 0x25d 0x4>;
+				clocks = <0x3 0x43>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x5 0x0 0x7 0x38 0x20 0x7 0x37 0x1 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x39 0x0 0x4 0x1 0x39 0x1 0x4 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x4c 0x4d>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			serial@890000 {
+				compatible = "qcom,geni-uart";
+				reg = <0x0 0x890000 0x0 0x4000>;
+				interrupts = <0x0 0x25d 0x4>;
+				clocks = <0x3 0x43>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x1 0x7 0x38 0x20 0x7 0x45 0x1 0x7 0x5 0xc 0x7>;
+				interconnect-names = "qup-core", "qup-config";
+				pinctrl-names = "default";
+				pinctrl-0 = <0x4e>;
+				status = "disabled";
+			};
+		};
+		dma-controller@a00000 {
+			compatible = "qcom,sm7150-gpi-dma", "qcom,sdm845-gpi-dma";
+			reg = <0x0 0xa00000 0x0 0x60000>;
+			interrupts = <0x0 0x117 0x4 0x0 0x118 0x4 0x0 0x119 0x4 0x0 0x11a 0x4 0x0 0x11b 0x4 0x0 0x11c 0x4 0x0 0x125 0x4 0x0 0x126 0x4>;
+			dma-channels = <0x8>;
+			dma-channel-mask = <0xf>;
+			#dma-cells = <0x3>;
+			iommus = <0x35 0x4d6 0x0>;
+			dma-coherent;
+			status = "okay";
+			phandle = <0x4f>;
+		};
+		geniqup@ac0000 {
+			compatible = "qcom,geni-se-qup";
+			reg = <0x0 0xac0000 0x0 0x6000>;
+			clocks = <0x3 0x5f 0x3 0x60>;
+			clock-names = "m-ahb", "s-ahb";
+			iommus = <0x35 0x4c3 0x0>;
+			dma-coherent;
+			#address-cells = <0x2>;
+			#size-cells = <0x2>;
+			ranges;
+			status = "okay";
+			i2c@a80000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0xa80000 0x0 0x4000>;
+				interrupts = <0x0 0x161 0x4>;
+				clocks = <0x3 0x4d>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x0 0x3 0x4f 0x1 0x0 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x50>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@a80000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0xa80000 0x0 0x4000>;
+				interrupts = <0x0 0x161 0x4>;
+				clocks = <0x3 0x4d>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x0 0x1 0x4f 0x1 0x0 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x51 0x52>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "okay";
+				voice-processor@0 {
+					dspg,amodel-options = <0x4>;
+					dspg,boot-options = <0x200>;
+					dspg,wakeup-set-value = "", "", "", "";
+					dspg,master-clk-rate = <0x8000>;
+					dspg,firmware-id = <0xdbd4>;
+					dspg,va-mic-mode = <0x4>;
+					dspg,va-mic-config = <0xf051 0x1044 0x8>;
+					dspg,va-config = <0x80000000 0x80290020 0x802210e0 0x80330056 0x80091400 0x80158e8e 0x801b0020 0x80230000 0x801a0011 0x80105000 0x8aab0040 0x80410001 0x8016000a 0x80000000 0x80000000 0x80000000>;
+					sv-gpios = "", "", "", "T", "", "", " ", "", "", "";
+					wakeup-gpios = <0x54 0x56 0x1>;
+					reset-gpios = <0x54 0x1e 0x1>;
+					spi-max-frequency = <0x124f80>;
+					reg = "", "", "", "";
+					compatible = "eebbk,h130-dbmd4";
+				};
+			};
+			i2c@a84000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0xa84000 0x0 0x4000>;
+				interrupts = <0x0 0x162 0x4>;
+				clocks = <0x3 0x4f>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x1 0x3 0x4f 0x1 0x1 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x53>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "okay";
+				clock-frequency = <0x61a80>;
+				touchscreen@38 {
+					compatible = "focaltech,fts";
+					panel = <0x2>;
+					reg = <0x38>;
+					interrupt-parent = <0x54>;
+					interrupts = <0x9 0x8>;
+					focaltech,reset-gpio = <0x54 0x8 0x0>;
+					focaltech,irq-gpio = <0x54 0x9 0x2008>;
+					focaltech,max-touch-number = <0xa>;
+					focaltech,display-coords = <0x0 0x0 0x63f 0x87f>;
+				};
+			};
+			spi@a84000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0xa84000 0x0 0x4000>;
+				interrupts = <0x0 0x162 0x4>;
+				clocks = <0x3 0x4f>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x1 0x1 0x4f 0x1 0x1 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x55 0x56>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			i2c@a88000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0xa88000 0x0 0x4000>;
+				interrupts = <0x0 0x163 0x4>;
+				clocks = <0x3 0x51>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x2 0x3 0x4f 0x1 0x2 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x57>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@a88000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0xa88000 0x0 0x4000>;
+				interrupts = <0x0 0x163 0x4>;
+				clocks = <0x3 0x51>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x2 0x1 0x4f 0x1 0x2 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x58 0x59>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			serial@a88000 {
+				compatible = "qcom,geni-debug-uart";
+				reg = <0x0 0xa88000 0x0 0x4000>;
+				interrupts = <0x0 0x163 0x4>;
+				clocks = <0x3 0x51>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x45 0x1 0x7 0x5 0xc 0x7>;
+				interconnect-names = "qup-core", "qup-config";
+				pinctrl-0 = <0x5a>;
+				pinctrl-names = "default";
+				status = "okay";
+			};
+			i2c@a8c000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0xa8c000 0x0 0x4000>;
+				interrupts = <0x0 0x164 0x4>;
+				clocks = <0x3 0x53>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x3 0x3 0x4f 0x1 0x3 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x5b>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "okay";
+				clock-frequency = <0x186a0>;
+				dhall@1b {
+					hall,bias-ratio = <0x5a>;
+					hall,bias_support = "", "", "", "";
+					data-range = "", "", "", "";
+					reg = <0x1b>;
+					compatible = "isentek,ist8801-2";
+				};
+				dhall@18 {
+					hall,bias-ratio = <0x5a>;
+					hall,bias_support = "", "", "", "";
+					data-range = "", "", "", "";
+					reg = <0x18>;
+					compatible = "isentek,ist8801-0";
+				};
+				magnachip@f {
+					magnachip,init-interval = <0x1>;
+					reg = <0xf>;
+					compatible = "magnachip,mxm1120,up";
+				};
+				magnachip@c {
+					magnachip,init-interval = <0x1>;
+					reg = <0xc>;
+					compatible = "magnachip,mxm1120,down";
+				};
+				amplifier@34 {
+					compatible = "awinic,aw1852";
+					reg = <0x34>;
+					reset-gpios = <0x54 0x33 0x1>;
+					pinctrl-names = "default";
+					pinctrl-0 = <0x5c>;
+					firmware-name = "eebbk/aw1852-spk-l.bin";
+					sound-name-prefix = "SpkrLeft";
+					#sound-dai-cells = "", "", "", "";
+					phandle = <0xe5>;
+				};
+				amplifier@36 {
+					compatible = "awinic,aw1852";
+					reg = <0x36>;
+					reset-gpios = <0x54 0x34 0x1>;
+					pinctrl-names = "default";
+					pinctrl-0 = <0x5d>;
+					firmware-name = "eebbk/aw1852-spk-r.bin";
+					sound-name-prefix = "SpkrRight";
+					#sound-dai-cells = "", "", "", "";
+					phandle = <0xe6>;
+				};
+			};
+			i2c@a90000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0xa90000 0x0 0x4000>;
+				interrupts = <0x0 0x165 0x4>;
+				clocks = <0x3 0x55>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x4 0x3 0x4f 0x1 0x4 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x5e>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@a90000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0xa90000 0x0 0x4000>;
+				interrupts = <0x0 0x165 0x4>;
+				clocks = <0x3 0x55>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x4 0x1 0x4f 0x1 0x4 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x5f 0x60>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			serial@a90000 {
+				compatible = "qcom,geni-uart";
+				reg = <0x0 0xa90000 0x0 0x4000>;
+				interrupts = <0x0 0x165 0x4>;
+				clocks = <0x3 0x55>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x45 0x1 0x7 0x5 0xc 0x7>;
+				interconnect-names = "qup-core", "qup-config";
+				pinctrl-0 = <0x61>;
+				pinctrl-names = "default";
+				status = "disabled";
+			};
+			i2c@a94000 {
+				compatible = "qcom,geni-i2c";
+				reg = <0x0 0xa94000 0x0 0x4000>;
+				interrupts = <0x0 0x166 0x4>;
+				clocks = <0x3 0x57>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				required-opps = <0x24>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x5 0x3 0x4f 0x1 0x5 0x3>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x62>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			spi@a94000 {
+				compatible = "qcom,geni-spi";
+				reg = <0x0 0xa94000 0x0 0x4000>;
+				interrupts = <0x0 0x166 0x4>;
+				clocks = <0x3 0x57>;
+				clock-names = "se";
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x5 0x0 0x7 0x38 0x21 0x7 0x37 0x2 0x7 0x6 0x1 0x7>;
+				interconnect-names = "qup-core", "qup-config", "qup-memory";
+				dmas = <0x4f 0x0 0x5 0x1 0x4f 0x1 0x5 0x1>;
+				dma-names = "tx", "rx";
+				pinctrl-0 = <0x63 0x64>;
+				pinctrl-names = "default";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "disabled";
+			};
+			serial@a94000 {
+				compatible = "qcom,geni-uart";
+				reg = <0x0 0xa94000 0x0 0x4000>;
+				interrupts = <0x0 0x166 0x4>;
+				clock-names = "se";
+				clocks = <0x3 0x57>;
+				power-domains = "", "", "", "6", "", "", "";
+				operating-points-v2 = <0x3b>;
+				interconnects = <0x37 0x2 0x7 0x38 0x21 0x7 0x45 0x1 0x7 0x5 0xc 0x7>;
+				interconnect-names = "qup-core", "qup-config";
+				pinctrl-0 = <0x65>;
+				pinctrl-names = "default";
+				status = "disabled";
+			};
+		};
+		interconnect@1380000 {
+			compatible = "qcom,sm7150-mc-virt";
+			reg = <0x0 0x1380000 0x0 0x40000>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x6>;
+		};
+		interconnect@1500000 {
+			compatible = "qcom,sm7150-config-noc";
+			reg = <0x0 0x1500000 0x0 0x28000>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x38>;
+		};
+		interconnect@1620000 {
+			compatible = "qcom,sm7150-system-noc";
+			reg = <0x0 0x1620000 0x0 0x40000>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x45>;
+			interconnect-0 {
+				phandle = <0xf3>;
+				compatible = "qcom,sm7150-camnoc-virt";
+				qcom,bcm-voters = <0x66>;
+				#interconnect-cells = <0x2>;
+			};
+		};
+		interconnect@16e0000 {
+			compatible = "qcom,sm7150-aggre1-noc";
+			reg = <0x0 0x16e0000 0x0 0x11080>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x37>;
+		};
+		interconnect@1700000 {
+			compatible = "qcom,sm7150-aggre2-noc";
+			reg = <0x0 0x1700000 0x0 0x1f080>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x23>;
+		};
+		interconnect@1740000 {
+			compatible = "qcom,sm7150-mmss-noc";
+			reg = <0x0 0x1740000 0x0 0x1c100>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x91>;
+		};
+		ufshc@1d84000 {
+			compatible = "qcom,sm7150-ufshc", "qcom,ufshc", "jedec,ufs-2.0";
+			reg = <0x0 0x1d84000 0x0 0x3000>;
+			interrupts = <0x0 0x109 0x4>;
+			clocks = <0x3 0x73 0x3 0x6 0x3 0x72 0x3 0x7e 0x33 0x0 0x3 0x7d 0x3 0x7c>;
+			clock-names = "core_clk", "bus_aggr_clk", "iface_clk", "core_clk_unipro", "ref_clk", "tx_lane0_sync_clk", "rx_lane0_sync_clk";
+			freq-table-hz = <0x2faf080 0xbebc200 0x0 0x0 0x0 0x0 0x23c3460 0x8f0d180 0x0 0x0 0x0 0x0 0x0 0x0>;
+			resets = <0x3 0x3>;
+			reset-names = "rst";
+			interconnects = <0x37 0x6 0x7 0x6 0x1 0x7 0x5 0x0 0x7 0x38 0x2b 0x7>;
+			interconnect-names = "ufs-ddr", "cpu-ufs";
+			power-domains = <0x3 0x1>;
+			required-opps = <0x27>;
+			iommus = <0x35 0x300 0x0>;
+			lanes-per-direction = <0x1>;
+			qcom,ice = <0x67>;
+			phys = <0x68>;
+			phy-names = "ufsphy";
+			#reset-cells = <0x1>;
+			status = "okay";
+			reset-gpios = <0x54 0x77 0x1>;
+			vcc-supply = <0x69>;
+			vcc-max-microamp = <0x927c0>;
+			vccq2-supply = <0x6a>;
+			vccq2-max-microamp = <0x927c0>;
+			phandle = <0x6b>;
+		};
+		phy@1d87000 {
+			compatible = "qcom,sm7150-qmp-ufs-phy";
+			reg = <0x0 0x1d87000 0x0 0x1000>;
+			clocks = <0x33 0x0 0x3 0x79 0x3 0x71>;
+			clock-names = "ref", "ref_aux", "qref";
+			resets = "", "", "", "k", "", "", "";
+			reset-names = "ufsphy";
+			power-domains = <0x3 0x1>;
+			#clock-cells = <0x1>;
+			#phy-cells = "", "", "", "";
+			status = "okay";
+			vdda-phy-supply = <0x6c>;
+			vdda-pll-supply = <0x6d>;
+			phandle = <0x68>;
+		};
+		crypto@1d90000 {
+			compatible = "qcom,sm7150-inline-crypto-engine", "qcom,inline-crypto-engine";
+			reg = <0x0 0x1d90000 0x0 0x8000>;
+			clocks = <0x3 0x76>;
+			phandle = <0x67>;
+		};
+		ipa@1e40000 {
+			compatible = "qcom,sm7150-ipa", "qcom,sc7180-ipa";
+			reg = <0x0 0x1e40000 0x0 0x7000 0x0 0x1e47000 0x0 0x2000 0x0 0x1e04000 0x0 0x2c000>;
+			reg-names = "ipa-reg", "ipa-shared", "gsi";
+			iommus = <0x35 0x520 0x0 0x35 0x522 0x0>;
+			interrupts-extended = <0x1 0x0 0x137 0x1 0x1 0x0 0x1b0 0x4 0x6e 0x0 0x1 0x6e 0x1 0x1>;
+			interrupt-names = "ipa", "gsi", "ipa-clock-query", "ipa-setup-ready";
+			clocks = <0x33 0xc>;
+			clock-names = "core";
+			interconnects = <0x23 0x5 0x0 0x6 0x1 0x0 0x23 0x5 0x0 0x45 0xa 0x0 0x5 0x0 0x0 0x38 0x19 0x0>;
+			interconnect-names = "memory", "imem", "config";
+			qcom,qmp = <0x6f>;
+			qcom,smem-states = <0x70 0x0 0x70 0x1>;
+			qcom,smem-state-names = "ipa-clock-enabled-valid", "ipa-clock-enabled";
+			status = "disabled";
+		};
+		regulator@ff1000 {
+			compatible = "qcom,sm7150-refgen-regulator", "qcom,sdm845-refgen-regulator";
+			reg = <0x0 0xff1000 0x0 0x60>;
+			phandle = <0x9d>;
+		};
+		hwlock@1f40000 {
+			compatible = "qcom,tcsr-mutex";
+			reg = <0x0 0x1f40000 0x0 0x20000>;
+			#hwlock-cells = <0x1>;
+			phandle = <0x31>;
+		};
+		syscon@1f60000 {
+			compatible = "qcom,sm7150-tcsr", "syscon";
+			reg = <0x0 0x1f60000 0x0 0x20000>;
+		};
+		syscon@1fc0000 {
+			compatible = "qcom,sm7150-tcsr", "syscon";
+			reg = <0x0 0x1fc0000 0x0 0x40000>;
+		};
+		pinctrl@3500000 {
+			compatible = "qcom,sm7150-tlmm";
+			reg = <0x0 0x3500000 0x0 0x300000 0x0 0x3900000 0x0 0x300000 0x0 0x3d00000 0x0 0x300000>;
+			reg-names = "west", "north", "south";
+			interrupts = <0x0 0xd0 0x4>;
+			gpio-controller;
+			#gpio-cells = <0x2>;
+			interrupt-controller;
+			#interrupt-cells = <0x2>;
+			gpio-ranges = <0x54 0x0 0x0 0x78>;
+			wakeup-parent = <0x71>;
+			phandle = <0x54>;
+			front-id-mclk-sleep-state {
+				pins = "gpio15";
+				function = "cam_mclk";
+				bias-pull-down;
+				drive-strength = <0x2>;
+				phandle = <0x109>;
+			};
+			front-id-mclk-identify-state {
+				pins = "gpio15";
+				function = "cam_mclk";
+				bias-disable;
+				drive-strength = <0x2>;
+				phandle = <0x106>;
+			};
+			vib_pwm_idconfig {
+				phandle = <0x101>;
+				bias-pull-up;
+				drive-strength = <0x2>;
+				function = "gpio";
+				pins = "gpio25";
+			};
+			vib_pwm_suspend {
+				phandle = <0x100>;
+				bias-pull-down;
+				drive-strength = <0x2>;
+				function = "gpio";
+				pins = "gpio21";
+			};
+			vib_pwm_active {
+				phandle = <0xff>;
+				bias-disable;
+				drive-strength = <0x2>;
+				function = "gcc_gp2";
+				pins = "gpio21";
+			};
+			rear-cam-mclk-sleep-state {
+				pins = "gpio13";
+				function = "cam_mclk";
+				drive-strength = <0x2>;
+				bias-pull-down;
+				phandle = <0xf5>;
+			};
+			rear-cam-mclk-default-state {
+				pins = "gpio13";
+				function = "cam_mclk";
+				drive-strength = <0x2>;
+				bias-disable;
+				phandle = <0xf4>;
+			};
+			cci0-default-state {
+				pins = "gpio17", "gpio18";
+				function = "cci_i2c";
+				drive-strength = <0x2>;
+				bias-pull-up;
+				phandle = <0x8a>;
+			};
+			cci0-sleep-state {
+				pins = "gpio17", "gpio18";
+				function = "cci_i2c";
+				drive-strength = <0x2>;
+				bias-pull-down;
+				phandle = <0x8c>;
+			};
+			cci1-default-state {
+				pins = "gpio19", "gpio20";
+				function = "cci_i2c";
+				drive-strength = <0x2>;
+				bias-pull-up;
+				phandle = <0x8b>;
+			};
+			cci1-sleep-state {
+				pins = "gpio19", "gpio20";
+				function = "cci_i2c";
+				drive-strength = <0x2>;
+				bias-pull-down;
+				phandle = <0x8d>;
+			};
+			cci2-default-state {
+				pins = "gpio27", "gpio28";
+				function = "cci_i2c";
+				drive-strength = <0x2>;
+				bias-pull-up;
+				phandle = <0x8e>;
+			};
+			cci2-sleep-state {
+				pins = "gpio27", "gpio28";
+				function = "cci_i2c";
+				drive-strength = <0x2>;
+				bias-pull-down;
+				phandle = <0x8f>;
+			};
+			qup-i2c0-default-state {
+				pins = "gpio49", "gpio50";
+				function = "qup00";
+				phandle = <0x3a>;
+			};
+			qup-i2c1-default-state {
+				pins = "gpio0", "gpio1";
+				function = "qup01";
+				phandle = <0x3e>;
+			};
+			qup-i2c2-default-state {
+				pins = "gpio34", "gpio35";
+				function = "qup02";
+				phandle = <0x41>;
+			};
+			qup-i2c3-default-state {
+				pins = "gpio38", "gpio39";
+				function = "qup03";
+				phandle = <0x42>;
+			};
+			qup-i2c4-default-state {
+				pins = "gpio53", "gpio54";
+				function = "qup04";
+				phandle = <0x4b>;
+			};
+			qup-i2c6-default-state {
+				pins = "gpio59", "gpio60";
+				function = "qup10";
+				phandle = <0x50>;
+			};
+			qup-i2c7-default-state {
+				pins = "gpio6", "gpio7";
+				function = "qup11";
+				phandle = <0x53>;
+			};
+			qup-i2c8-default-state {
+				pins = "gpio42", "gpio43";
+				function = "qup12";
+				phandle = <0x57>;
+			};
+			qup-i2c9-default-state {
+				pins = "gpio46", "gpio47";
+				function = "qup13";
+				phandle = <0x5b>;
+			};
+			qup-i2c10-default-state {
+				pins = "gpio110", "gpio111";
+				function = "qup14";
+				phandle = <0x5e>;
+			};
+			qup-i2c11-default-state {
+				pins = "gpio101", "gpio102";
+				function = "qup15";
+				phandle = <0x62>;
+			};
+			qup-spi0-spi-state {
+				pins = "gpio49", "gpio50", "gpio51";
+				function = "qup00";
+				phandle = <0x3c>;
+			};
+			qup-spi0-cs-state {
+				pins = "gpio52";
+				function = "qup00";
+				phandle = <0x3d>;
+			};
+			qup-spi0-cs-gpio-state {
+				pins = "gpio52";
+				function = "gpio";
+			};
+			qup-spi1-spi-state {
+				pins = "gpio0", "gpio1", "gpio2";
+				function = "qup01";
+				phandle = <0x3f>;
+			};
+			qup-spi1-cs-state {
+				pins = "gpio3";
+				function = "qup01";
+				phandle = <0x40>;
+			};
+			qup-spi1-cs-gpio-state {
+				pins = "gpio3";
+				function = "gpio";
+			};
+			qup-spi3-spi-state {
+				pins = "gpio38", "gpio39", "gpio40";
+				function = "qup03";
+				phandle = <0x43>;
+			};
+			qup-spi3-cs-state {
+				pins = "gpio41";
+				function = "qup03";
+				phandle = <0x44>;
+			};
+			qup-spi3-cs-gpio-state {
+				pins = "gpio41";
+				function = "gpio";
+			};
+			qup-spi4-spi-state {
+				pins = "gpio53", "gpio54", "gpio55";
+				function = "qup04";
+				phandle = <0x4c>;
+			};
+			qup-spi4-cs-state {
+				pins = "gpio56";
+				function = "qup04";
+				phandle = <0x4d>;
+			};
+			qup-spi4-cs-gpio-state {
+				pins = "gpio56";
+				function = "gpio";
+			};
+			qup-spi6-spi-state {
+				bias-disable;
+				drive-strength = <0x6>;
+				pins = "gpio59", "gpio60", "gpio61";
+				function = "qup10";
+				phandle = <0x51>;
+			};
+			qup-spi6-cs-state {
+				bias-disable;
+				drive-strength = <0x6>;
+				pins = "gpio62";
+				function = "qup10";
+				phandle = <0x52>;
+			};
+			qup-spi6-cs-gpio-state {
+				pins = "gpio62";
+				function = "gpio";
+			};
+			qup-spi7-spi-state {
+				pins = "gpio6", "gpio7", "gpio8";
+				function = "qup11";
+				phandle = <0x55>;
+			};
+			qup-spi7-cs-state {
+				pins = "gpio9";
+				function = "qup11";
+				phandle = <0x56>;
+			};
+			qup-spi7-cs-gpio-state {
+				pins = "gpio9";
+				function = "gpio";
+			};
+			qup-spi8-spi-state {
+				pins = "gpio42", "gpio43", "gpio44";
+				function = "qup12";
+				phandle = <0x58>;
+			};
+			qup-spi8-cs-state {
+				pins = "gpio45";
+				function = "qup12";
+				phandle = <0x59>;
+			};
+			qup-spi8-cs-gpio-state {
+				pins = "gpio45";
+				function = "gpio";
+			};
+			qup-spi10-spi-state {
+				pins = "gpio110", "gpio111", "gpio112";
+				function = "qup14";
+				phandle = <0x5f>;
+			};
+			qup-spi10-cs-state {
+				pins = "gpio113";
+				function = "qup14";
+				phandle = <0x60>;
+			};
+			qup-spi10-cs-gpio-state {
+				pins = "gpio113";
+				function = "gpio";
+			};
+			qup-spi11-spi-state {
+				pins = "gpio101", "gpio102", "gpio103";
+				function = "qup15";
+				phandle = <0x63>;
+			};
+			qup-spi11-cs-state {
+				pins = "gpio92", "gpio102", "gpio103";
+				function = "qup15";
+				phandle = <0x64>;
+			};
+			qup-spi11-cs-gpio-state {
+				pins = "gpio92";
+				function = "gpio";
+			};
+			qup-uart0-default-state {
+				cts-pins {
+					pins = "gpio34";
+					function = "qup00";
+				};
+				rts-pins {
+					pins = "gpio35";
+					function = "qup00";
+				};
+				tx-pins {
+					pins = "gpio36";
+					function = "qup00";
+				};
+				rx-pins {
+					pins = "gpio37";
+					function = "qup00";
+				};
+			};
+			qup-uart3-default-state {
+				phandle = <0x46>;
+				cts-pins {
+					pins = "gpio38";
+					function = "qup03";
+					drive-strength = <0x2>;
+					bias-disable;
+				};
+				rts-pins {
+					pins = "gpio39";
+					function = "qup03";
+					drive-strength = <0x2>;
+					bias-pull-down;
+				};
+				tx-pins {
+					pins = "gpio40";
+					function = "qup03";
+					drive-strength = <0x2>;
+					bias-pull-up;
+				};
+				rx-pins {
+					pins = "gpio41";
+					function = "qup03";
+					drive-strength = <0x2>;
+					bias-disable;
+				};
+			};
+			qup-uart4-default-state {
+				phandle = <0x4e>;
+				tx-pins {
+					pins = "gpio53";
+					function = "qup04";
+				};
+				rx-pins {
+					pins = "gpio56";
+					function = "qup04";
+				};
+			};
+			qup-uart8-default-state {
+				phandle = <0x5a>;
+				tx-pins {
+					pins = "gpio44";
+					function = "qup12";
+				};
+				rx-pins {
+					pins = "gpio45";
+					function = "qup12";
+				};
+			};
+			qup-uart10-default-state {
+				phandle = <0x61>;
+				tx-pins {
+					pins = "gpio110";
+					function = "qup14";
+				};
+				rx-pins {
+					pins = "gpio113";
+					function = "qup14";
+				};
+			};
+			qup-uart11-default-state {
+				phandle = <0x65>;
+				tx-pins {
+					pins = "gpio101";
+					function = "qup15";
+				};
+				rx-pins {
+					pins = "gpio92";
+					function = "qup15";
+				};
+			};
+			pri-mi2s-active-state {
+				pins = "gpio49", "gpio51", "gpio52";
+				function = "pri_mi2s";
+			};
+			pri-mi2s-ws-active-state {
+				pins = "gpio50";
+				function = "pri_mi2s_ws";
+			};
+			ter-mi2s-active-state {
+				pins = "gpio53", "gpio54", "gpio55", "gpio56";
+				function = "ter_mi2s";
+				drive-strength = <0x8>;
+				bias-disable;
+				phandle = <0xde>;
+			};
+			sec-mi2s-active-state {
+				pins = "gpio57";
+				function = "sec_mi2s";
+			};
+			qua-mi2s-active-state {
+				pins = "gpio58";
+				function = "qua_mi2s";
+			};
+			panel-te-state {
+				pins = "gpio10";
+				function = "mdp_vsync";
+				drive-strength = <0x2>;
+				bias-pull-down;
+				phandle = <0xa4>;
+			};
+			panel-enp-state {
+				pins = "gpio64";
+				function = "gpio";
+				drive-strength = <0x2>;
+				bias-disable;
+				output-low;
+				phandle = <0xa5>;
+			};
+			panel-enn-state {
+				pins = "gpio65";
+				function = "gpio";
+				drive-strength = <0x2>;
+				bias-disable;
+				output-low;
+				phandle = <0xa6>;
+			};
+			aw-spk-l-reset-state {
+				pins = "gpio51";
+				function = "gpio";
+				drive-strength = <0x2>;
+				bias-disable;
+				phandle = <0x5c>;
+			};
+			aw-spk-r-reset-state {
+				pins = "gpio52";
+				function = "gpio";
+				drive-strength = <0x2>;
+				bias-disable;
+				phandle = <0x5d>;
+			};
+		};
+		remoteproc@62400000 {
+			compatible = "qcom,sm7150-adsp-pas", "qcom,sc7180-adsp-pas";
+			reg = <0x0 0x62400000 0x0 0x100>;
+			interrupts-extended = <0x1 0x0 0xa2 0x1 0x72 0x0 0x1 0x72 0x1 0x1 0x72 0x2 0x1 0x72 0x3 0x1>;
+			interrupt-names = "wdog", "fatal", "ready", "handover", "stop-ack";
+			clocks = "", "", "", "3", "", "", "";
+			clock-names = "xo";
+			power-domains = <0x36 0x4 0x36 0x5>;
+			power-domain-names = "lcx", "lmx";
+			memory-region = <0x73>;
+			qcom,qmp = <0x6f>;
+			qcom,smem-states = "", "", "", "t", "", "", "";
+			qcom,smem-state-names = "stop";
+			status = "okay";
+			firmware-name = "qcom/sm7150/adsp.mdt";
+			glink-edge {
+				interrupts = <0x0 0xaa 0x1>;
+				mboxes = <0x32 0x18>;
+				qcom,remote-pid = <0x2>;
+				label = "lpass";
+				apr {
+					compatible = "qcom,apr-v2";
+					qcom,glink-channels = "apr_audio_svc";
+					qcom,domain = <0x4>;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					service@3 {
+						compatible = "qcom,q6core";
+						reg = <0x3>;
+					};
+					service@4 {
+						compatible = "qcom,q6afe";
+						reg = <0x4>;
+						dais {
+							compatible = "qcom,q6afe-dais";
+							#address-cells = <0x1>;
+							#size-cells = "", "", "", "";
+							#sound-dai-cells = <0x1>;
+							phandle = <0xe0>;
+							dai@14 {
+								reg = <0x14>;
+								qcom,sd-lines = <0x1>;
+							};
+						};
+						clock-controller {
+							compatible = "qcom,q6afe-clocks";
+							#clock-cells = <0x2>;
+							phandle = <0xba>;
+						};
+					};
+					service@7 {
+						compatible = "qcom,q6asm";
+						reg = <0x7>;
+						dais {
+							compatible = "qcom,q6asm-dais";
+							iommus = <0x35 0x1b21 0x0>;
+							#address-cells = <0x1>;
+							#size-cells = "", "", "", "";
+							#sound-dai-cells = <0x1>;
+							phandle = <0xdf>;
+							dai@0 {
+								direction = <0x2>;
+								reg = "", "", "", "";
+							};
+							dai@1 {
+								direction = <0x1>;
+								reg = <0x1>;
+							};
+							dai@2 {
+								reg = <0x2>;
+							};
+							dai@3 {
+								reg = <0x3>;
+							};
+						};
+					};
+					service@8 {
+						compatible = "qcom,q6adm";
+						reg = <0x8>;
+						routing {
+							compatible = "qcom,q6adm-routing";
+							#sound-dai-cells = "", "", "", "";
+							phandle = <0xe3>;
+						};
+					};
+				};
+				fastrpc {
+					compatible = "qcom,fastrpc";
+					qcom,glink-channels = "fastrpcglink-apps-dsp";
+					label = "adsp";
+					qcom,non-secure-domain;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					compute-cb@3 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x3>;
+						iommus = <0x35 0x1b23 0x0>;
+						dma-coherent;
+					};
+					compute-cb@4 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x4>;
+						iommus = <0x35 0x1b24 0x0>;
+						dma-coherent;
+					};
+					compute-cb@5 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x5>;
+						iommus = <0x35 0x1b25 0x0>;
+						dma-coherent;
+					};
+					compute-cb@6 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x6>;
+						iommus = <0x35 0x1b26 0x0>;
+						dma-coherent;
+					};
+					compute-cb@7 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x7>;
+						iommus = <0x35 0x1b27 0x0>;
+						dma-coherent;
+					};
+					compute-cb@8 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x8>;
+						qcom,nsessions = <0x3>;
+						iommus = <0x35 0x1b28 0x0>;
+						dma-coherent;
+					};
+				};
+			};
+		};
+		remoteproc@8300000 {
+			compatible = "qcom,sm7150-cdsp-pas", "qcom,sc7280-cdsp-pas";
+			reg = <0x0 0x8300000 0x0 0x10000>;
+			interrupts-extended = <0x1 0x0 0x242 0x4 0x75 0x0 0x1 0x75 0x1 0x1 0x75 0x2 0x1 0x75 0x3 0x1>;
+			interrupt-names = "wdog", "fatal", "ready", "handover", "stop-ack";
+			clocks = "", "", "", "3", "", "", "";
+			clock-names = "xo";
+			power-domains = <0x36 0x0 0x36 0x8>;
+			power-domain-names = "cx", "mx";
+			memory-region = <0x76>;
+			qcom,qmp = <0x6f>;
+			qcom,smem-states = "", "", "", "w", "", "", "";
+			qcom,smem-state-names = "stop";
+			status = "disabled";
+			glink-edge {
+				interrupts = <0x0 0x23e 0x1>;
+				label = "cdsp";
+				qcom,remote-pid = <0x5>;
+				mboxes = <0x32 0x4>;
+				fastrpc {
+					compatible = "qcom,fastrpc";
+					qcom,glink-channels = "fastrpcglink-apps-dsp";
+					label = "cdsp";
+					qcom,non-secure-domain;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					compute-cb@1 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x1>;
+						iommus = <0x35 0x1421 0x0 0x35 0x1441 0x0>;
+						dma-coherent;
+					};
+					compute-cb@2 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x2>;
+						iommus = <0x35 0x1422 0x0 0x35 0x1442 0x0>;
+						dma-coherent;
+					};
+					compute-cb@3 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x3>;
+						iommus = <0x35 0x1423 0x0 0x35 0x1443 0x0>;
+						dma-coherent;
+					};
+					compute-cb@4 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x4>;
+						iommus = <0x35 0x1424 0x0 0x35 0x1444 0x0>;
+						dma-coherent;
+					};
+					compute-cb@5 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x5>;
+						iommus = <0x35 0x1425 0x0 0x35 0x1445 0x0>;
+						dma-coherent;
+					};
+					compute-cb@6 {
+						compatible = "qcom,fastrpc-compute-cb";
+						reg = <0x6>;
+						iommus = <0x35 0x1406 0x60>;
+						dma-coherent;
+					};
+				};
+			};
+		};
+		remoteproc@4080000 {
+			compatible = "qcom,sm7150-mpss-pas", "qcom,sc7180-mpss-pas";
+			reg = <0x0 0x4080000 0x0 0x4040>;
+			interrupts-extended = <0x1 0x0 0x10a 0x1 0x78 0x0 0x1 0x78 0x1 0x1 0x78 0x2 0x1 0x78 0x3 0x1 0x78 0x7 0x1>;
+			interrupt-names = "wdog", "fatal", "ready", "handover", "stop-ack", "shutdown-ack";
+			clocks = "", "", "", "3", "", "", "";
+			clock-names = "xo";
+			power-domains = <0x36 0x0 0x36 0x8 0x36 0xc>;
+			power-domain-names = "cx", "mx", "mss";
+			memory-region = <0x79>;
+			qcom,qmp = <0x6f>;
+			qcom,smem-states = "", "", "", "z", "", "", "";
+			qcom,smem-state-names = "stop";
+			status = "okay";
+			firmware-name = "qcom/sm7150/modem.mdt";
+			glink-edge {
+				interrupts = <0x0 0x1c1 0x1>;
+				label = "modem";
+				qcom,remote-pid = <0x1>;
+				mboxes = <0x32 0xc>;
+			};
+		};
+		gpu@5000000 {
+			compatible = "qcom,adreno-618.0", "qcom,adreno";
+			reg = <0x0 0x5000000 0x0 0x40000 0x0 0x509e000 0x0 0x1000 0x0 0x5061000 0x0 0x800>;
+			reg-names = "kgsl_3d0_reg_memory", "cx_mem", "cx_dbgc";
+			interrupts = <0x0 0x12c 0x4>;
+			interconnects = <0x5 0x9 0x7 0x6 0x1 0x7>;
+			interconnect-names = "gfx-mem";
+			iommus = "", "", "", "{", "", "", "", "", "", "", "";
+			operating-points-v2 = <0x7c>;
+			qcom,gmu = <0x7d>;
+			#cooling-cells = <0x2>;
+			nvmem-cells = <0x7e>;
+			nvmem-cell-names = "speed_bin";
+			phandle = <0xd7>;
+			zap-shader {
+				memory-region = <0x7f>;
+			};
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x7c>;
+				opp-825000000 {
+					opp-hz = <0x0 0x312c8040>;
+					opp-level = <0x1a0>;
+					opp-supported-hw = <0x11>;
+				};
+				opp-800000000 {
+					opp-hz = <0x0 0x2faf0800>;
+					opp-level = <0x180>;
+					opp-supported-hw = <0x19>;
+				};
+				opp-700000000 {
+					opp-hz = <0x0 0x29b92700>;
+					opp-level = <0x180>;
+					opp-supported-hw = <0x4>;
+				};
+				opp-650000000 {
+					opp-hz = <0x0 0x26be3680>;
+					opp-level = <0x140>;
+					opp-supported-hw = <0x1d>;
+				};
+				opp-610000000 {
+					opp-hz = <0x0 0x245bdc80>;
+					opp-level = <0x140>;
+					opp-supported-hw = <0x2>;
+				};
+				opp-565000000 {
+					opp-hz = <0x0 0x21ad3740>;
+					opp-level = <0x100>;
+					opp-supported-hw = <0x1f>;
+				};
+				opp-430000000 {
+					opp-hz = <0x0 0x19a14780>;
+					opp-level = <0xc0>;
+					opp-supported-hw = <0x1f>;
+				};
+				opp-355000000 {
+					opp-hz = <0x0 0x1528dec0>;
+					opp-level = <0x80>;
+					opp-supported-hw = <0x1f>;
+				};
+				opp-267000000 {
+					opp-hz = <0x0 0xfea18c0>;
+					opp-level = <0x40>;
+					opp-supported-hw = <0x1f>;
+				};
+				opp-180000000 {
+					opp-hz = <0x0 0xaba9500>;
+					opp-level = <0x30>;
+					opp-supported-hw = <0x1f>;
+				};
+			};
+		};
+		iommu@5040000 {
+			compatible = "qcom,sm7150-smmu-v2", "qcom,adreno-smmu", "qcom,smmu-v2";
+			reg = <0x0 0x5040000 0x0 0x10000>;
+			interrupts = <0x0 0xe5 0x4 0x0 0xe7 0x4 0x0 0x16c 0x1 0x0 0x16d 0x1 0x0 0x16e 0x1 0x0 0x16f 0x1 0x0 0x170 0x1 0x0 0x171 0x1 0x0 0x172 0x1 0x0 0x173 0x1>;
+			clocks = <0x80 0x1 0x3 0x22 0x3 0x23>;
+			clock-names = "ahb", "bus", "iface";
+			power-domains = <0x80 0x0>;
+			#iommu-cells = <0x1>;
+			#global-interrupts = <0x2>;
+			phandle = <0x7b>;
+		};
+		gmu@506a000 {
+			compatible = "qcom,adreno-gmu-618.0", "qcom,adreno-gmu";
+			reg = <0x0 0x506a000 0x0 0x31000 0x0 0xb290000 0x0 0x10000 0x0 0xb490000 0x0 0x10000>;
+			reg-names = "gmu", "gmu_pdc", "gmu_pdc_seq";
+			interrupts = <0x0 0x130 0x4 0x0 0x131 0x4>;
+			interrupt-names = "hfi", "gmu";
+			clocks = <0x80 0x3 0x80 0x6 0x3 0x15 0x3 0x22>;
+			clock-names = "gmu", "cxo", "axi", "memnoc";
+			power-domains = <0x80 0x0 0x80 0x1>;
+			power-domain-names = "cx", "gx";
+			iommus = <0x7b 0x5>;
+			qcom,qmp = <0x6f>;
+			operating-points-v2 = <0x81>;
+			phandle = <0x7d>;
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x81>;
+				opp-200000000 {
+					opp-hz = <0x0 0xbebc200>;
+					opp-level = <0x30>;
+				};
+			};
+		};
+		clock-controller@5090000 {
+			compatible = "qcom,sc7180-gpucc";
+			reg = <0x0 0x5090000 0x0 0x9000>;
+			clocks = <0x33 0x0 0x3 0x20 0x3 0x21>;
+			clock-names = "bi_tcxo", "gcc_gpu_gpll0_clk_src", "gcc_gpu_gpll0_div_clk_src";
+			#clock-cells = <0x1>;
+			#reset-cells = <0x1>;
+			#power-domain-cells = <0x1>;
+			phandle = <0x80>;
+		};
+		mmc@7c4000 {
+			compatible = "qcom,sm7150-sdhci", "qcom,sdhci-msm-v5";
+			reg = <0x0 0x7c4000 0x0 0x1000 0x0 0x7c5000 0x0 0x1000>;
+			reg-names = "hc", "cqhci";
+			interrupts = <0x0 0x281 0x4 0x0 0x284 0x4>;
+			interrupt-names = "hc_irq", "pwr_irq";
+			clocks = <0x3 0x61 0x3 0x62 0x33 0x0>;
+			clock-names = "iface", "core", "xo";
+			interconnects = <0x37 0x3 0x7 0x6 0x1 0x7 0x5 0x0 0x7 0x38 0x15 0x7>;
+			interconnect-names = "sdhc-ddr", "cpu-sdhc";
+			power-domains = "", "", "", "6", "", "", "";
+			operating-points-v2 = <0x82>;
+			iommus = <0x35 0x340 0x0>;
+			bus-width = <0x8>;
+			qcom,dll-config = <0xf642c>;
+			qcom,ddr-config = <0x80040868>;
+			non-removable;
+			supports-cqe;
+			mmc-ddr-1_8v;
+			mmc-hs200-1_8v;
+			mmc-hs400-1_8v;
+			mmc-hs400-enhanced-strobe;
+			status = "disabled";
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x82>;
+				opp-100000000 {
+					opp-hz = <0x0 0x5f5e100>;
+					required-opps = <0x24>;
+					opp-peak-kBps = <0x30d40 0x186a0>;
+					opp-avg-kBps = <0x186a0 0xc350>;
+				};
+				opp-384000000 {
+					opp-hz = <0x0 0x16e36000>;
+					required-opps = <0x27>;
+					opp-peak-kBps = <0x297c66 0x14be33>;
+					opp-avg-kBps = <0x3fd3e 0x493e0>;
+				};
+			};
+		};
+		mmc@8804000 {
+			compatible = "qcom,sm7150-sdhci", "qcom,sdhci-msm-v5";
+			reg = <0x0 0x8804000 0x0 0x1000>;
+			interrupts = <0x0 0xcc 0x4 0x0 0xde 0x4>;
+			interrupt-names = "hc_irq", "pwr_irq";
+			clocks = <0x3 0x66 0x3 0x67 0x33 0x0>;
+			clock-names = "iface", "core", "xo";
+			interconnects = <0x23 0x4 0x7 0x6 0x1 0x7 0x5 0x0 0x7 0x38 0x22 0x7>;
+			interconnect-names = "sdhc-ddr", "cpu-sdhc";
+			power-domains = "", "", "", "6", "", "", "";
+			operating-points-v2 = <0x83>;
+			iommus = <0x35 0x2a0 0x0>;
+			bus-width = <0x4>;
+			qcom,dll-config = <0x7642c>;
+			qcom,ddr-config = <0x80040868>;
+			status = "disabled";
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x83>;
+				opp-50000000 {
+					opp-hz = <0x0 0x2faf080>;
+					required-opps = <0x24>;
+					opp-peak-kBps = <0x1d4c0 0x13880>;
+					opp-avg-kBps = <0xea60 0x9c40>;
+				};
+				opp-100000000 {
+					opp-hz = <0x0 0x5f5e100>;
+					required-opps = <0x25>;
+					opp-peak-kBps = <0x27100 0x186a0>;
+					opp-avg-kBps = <0x13880 0xc350>;
+				};
+				opp-208000000 {
+					opp-hz = <0x0 0xc65d400>;
+					required-opps = <0x27>;
+					opp-peak-kBps = <0x30d40 0x1d4c0>;
+					opp-avg-kBps = <0x186a0 0xea60>;
+				};
+			};
+		};
+		phy@88e2000 {
+			compatible = "qcom,sm7150-qusb2-phy", "qcom,qusb2-v2-phy";
+			reg = <0x0 0x88e2000 0x0 0x400>;
+			clocks = <0x3 0x8b 0x33 0x0>;
+			clock-names = "cfg_ahb", "ref";
+			resets = <0x3 0x9>;
+			#phy-cells = "", "", "", "";
+			status = "okay";
+			vdd-supply = <0x6c>;
+			vdda-pll-supply = <0x84>;
+			vdda-phy-dpdm-supply = <0x85>;
+			phandle = <0x88>;
+		};
+		pmu@90b6300 {
+			compatible = "qcom,sm7150-cpu-bwmon", "qcom,sdm845-bwmon";
+			reg = <0x0 0x90b6300 0x0 0x600>;
+			interrupts = <0x0 0x245 0x4>;
+			interconnects = <0x5 0x0 0x3 0x5 0xc 0x3>;
+			operating-points-v2 = <0x86>;
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x86>;
+				opp-0 {
+					opp-peak-kBps = <0x45d6e8>;
+				};
+				opp-1 {
+					opp-peak-kBps = <0x6c7d70>;
+				};
+				opp-2 {
+					opp-peak-kBps = <0x8bb1b8>;
+				};
+				opp-3 {
+					opp-peak-kBps = <0xbba710>;
+				};
+				opp-4 {
+					opp-peak-kBps = <0xd93960>;
+				};
+			};
+		};
+		pmu@90cd000 {
+			compatible = "qcom,sm7150-llcc-bwmon", "qcom,sc7280-llcc-bwmon";
+			reg = <0x0 0x90cd000 0x0 0x1000>;
+			interrupts = <0x0 0x51 0x4>;
+			interconnects = <0x6 0x0 0x3 0x6 0x1 0x3>;
+			operating-points-v2 = <0x87>;
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x87>;
+				opp-0 {
+					opp-peak-kBps = <0xba090>;
+				};
+				opp-1 {
+					opp-peak-kBps = <0x1174c0>;
+				};
+				opp-2 {
+					opp-peak-kBps = <0x1a3ec0>;
+				};
+				opp-3 {
+					opp-peak-kBps = <0x1fd470>;
+				};
+				opp-4 {
+					opp-peak-kBps = <0x27a088>;
+				};
+				opp-5 {
+					opp-peak-kBps = <0x2cb168>;
+				};
+				opp-6 {
+					opp-peak-kBps = <0x3b3058>;
+				};
+				opp-7 {
+					opp-peak-kBps = <0x4ec028>;
+				};
+				opp-8 {
+					opp-peak-kBps = <0x5a7ff8>;
+				};
+				opp-9 {
+					opp-peak-kBps = <0x68fee8>;
+				};
+			};
+		};
+		interconnect@80a8000 {
+			compatible = "qcom,sm7150-compute-noc";
+			reg = <0x0 0x80a8000 0x0 0x1400>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+		};
+		interconnect@9160000 {
+			compatible = "qcom,sm7150-dc-noc";
+			reg = <0x0 0x9160000 0x0 0x3200>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+		};
+		system-cache-controller@9200000 {
+			compatible = "qcom,sm7150-llcc";
+			reg = <0x0 0x9200000 0x0 0x50000 0x0 0x9280000 0x0 0x50000 0x0 0x9600000 0x0 0x50000>;
+			reg-names = "llcc0_base", "llcc1_base", "llcc_broadcast_base";
+			interrupts = <0x0 0x246 0x4>;
+		};
+		interconnect@9680000 {
+			compatible = "qcom,sm7150-gem-noc";
+			reg = <0x0 0x9680000 0x0 0x3e200>;
+			qcom,bcm-voters = <0x66>;
+			#interconnect-cells = <0x2>;
+			phandle = <0x5>;
+		};
+		usb@a6f8800 {
+			compatible = "qcom,sm7150-dwc3", "qcom,dwc3";
+			reg = <0x0 0xa6f8800 0x0 0x400>;
+			interrupts-extended = <0x1 0x0 0x82 0x4 0x1 0x0 0x83 0x4 0x71 0x9 0x3 0x71 0x8 0x3 0x71 0x6 0x4>;
+			interrupt-names = "pwr_event", "hs_phy_irq", "dp_hs_phy_irq", "dm_hs_phy_irq", "ss_phy_irq";
+			clocks = <0x3 0x10 0x3 0x81 0x3 0x8 0x3 0x85 0x3 0x83>;
+			clock-names = "cfg_noc", "core", "iface", "sleep", "mock_utmi";
+			assigned-clocks = <0x3 0x83 0x3 0x81>;
+			assigned-clock-rates = <0x124f800 0x8f0d180>;
+			interconnects = <0x23 0x8 0x7 0x6 0x1 0x7 0x5 0x0 0x7 0x38 0x2c 0x7>;
+			interconnect-names = "usb-ddr", "apps-usb";
+			resets = <0x3 0x4>;
+			power-domains = <0x3 0x2>;
+			required-opps = <0x27>;
+			#address-cells = <0x2>;
+			#size-cells = <0x2>;
+			wakeup-source;
+			ranges;
+			dma-ranges;
+			status = "okay";
+			qcom,select-utmi-as-pipe-clk;
+			usb@a600000 {
+				role-switch-default-mode = "peripheral";
+				usb-role-switch;
+				compatible = "snps,dwc3";
+				reg = <0x0 0xa600000 0x0 0xe000>;
+				interrupts = <0x0 0x85 0x4>;
+				iommus = <0x35 0x540 0x0>;
+				phys = <0x88>;
+				phy-names = "usb2-phy";
+				snps,dis_u2_susphy_quirk;
+				snps,dis_enblslpm_quirk;
+				dma-coherent;
+				dr_mode = "otg";
+				maximum-speed = "high-speed";
+				ports {
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					port@0 {
+						reg = "", "", "", "";
+						endpoint {
+							phandle = <0x104>;
+							remote-endpoint = <0x105>;
+						};
+					};
+					port@1 {
+						reg = <0x1>;
+						endpoint {
+						};
+					};
+				};
+			};
+		};
+		cci@ac4a000 {
+			assigned-clock-rates = <0x23c3460>;
+			assigned-clocks = <0x89 0x16>;
+			compatible = "qcom,sm7150-cci", "qcom,msm8996-cci";
+			reg = <0x0 0xac4a000 0x0 0x1000>;
+			interrupts = <0x0 0x1cc 0x1>;
+			clocks = <0x89 0x12 0x89 0x59 0x89 0x1a 0x89 0x15 0x89 0x16>;
+			clock-names = "camnoc_axi", "slow_ahb_src", "cpas_ahb", "cci", "cci_src";
+			pinctrl-0 = <0x8a 0x8b>;
+			pinctrl-1 = <0x8c 0x8d>;
+			pinctrl-names = "default", "sleep";
+			power-domains = <0x89 0x5>;
+			#address-cells = <0x1>;
+			#size-cells = "", "", "", "";
+			status = "okay";
+			i2c-bus@0 {
+				reg = "", "", "", "";
+				clock-frequency = <0x186a0>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				camera@10 {
+					vaf-supply = <0xfe>;
+					compatible = "samsung,s5k3l6";
+					reg = <0x10>;
+					clocks = <0x89 0x4f>;
+					clock-frequency = <0x16e3600>;
+					power-domains = <0x89 0x5>;
+					reset-gpios = <0xeb 0x4 0x1>;
+					avdd-supply = <0xf7>;
+					dovdd-supply = <0xf8>;
+					dvdd-supply = <0xf6>;
+					pinctrl-names = "init", "default", "sleep";
+					pinctrl-0;
+					pinctrl-1 = <0xf9 0xf4>;
+					status = "okay";
+					pinctrl-2 = <0xfa 0xf5>;
+					port {
+						endpoint {
+							link-frequencies = <0x0 0x10ed7f00 0x0 0x23c34600>;
+							data-lanes = <0x1 0x2 0x3 0x4>;
+							clock-lanes = "", "", "", "";
+							bus-type = <0x4>;
+							remote-endpoint = <0xfc>;
+							phandle = <0xfb>;
+						};
+					};
+				};
+			};
+			i2c-bus@1 {
+				reg = <0x1>;
+				clock-frequency = <0x186a0>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				camera@36 {
+					pinctrl-2 = <0x109 0x10a 0x10b>;
+					reg = <0x36>;
+					compatible = "eebbk,h130-ov16a10";
+					status = "okay";
+					dvdd-supply = <0x10c>;
+					avdd-supply = <0x10d>;
+					dovdd-supply = <0xf8>;
+					reset-gpios = <0xeb 0x1 0x1>;
+					standby-gpios = <0xeb 0x2 0x1>;
+					clocks = <0x89 0x53>;
+					clock-frequency = <0x16e3600>;
+					power-domains = <0x89 0x5>;
+					pinctrl-names = "init", "default", "sleep";
+					pinctrl-0;
+					pinctrl-1 = <0x106 0x107 0x108>;
+					port {
+						endpoint {
+							phandle = <0x10e>;
+							remote-endpoint = <0x10f>;
+							bus-type = <0x4>;
+							clock-lanes = "", "", "", "";
+							data-lanes = <0x1 0x2 0x3 0x4>;
+							link-frequencies = <0x0 0x1687d280 0x0 0x2ed96880>;
+						};
+					};
+				};
+			};
+		};
+		cci@ac4b000 {
+			compatible = "qcom,sm7150-cci", "qcom,msm8996-cci";
+			reg = <0x0 0xac4b000 0x0 0x1000>;
+			interrupts = <0x0 0x1cd 0x1>;
+			clocks = <0x89 0x12 0x89 0x59 0x89 0x1a 0x89 0x17 0x89 0x18>;
+			clock-names = "camnoc_axi", "slow_ahb_src", "cpas_ahb", "cci", "cci_src";
+			pinctrl-0 = <0x8e>;
+			pinctrl-1 = <0x8f>;
+			pinctrl-names = "default", "sleep";
+			power-domains = <0x89 0x5>;
+			#address-cells = <0x1>;
+			#size-cells = "", "", "", "";
+			status = "disabled";
+			i2c-bus@0 {
+				reg = "", "", "", "";
+				clock-frequency = <0xf4240>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+			};
+		};
+		video-codec@aa00000 {
+			firmware-name = "venus.mdt";
+			compatible = "qcom,sm7150-venus";
+			reg = <0x0 0xaa00000 0x0 0xff000>;
+			interrupts = <0x0 0xae 0x4>;
+			clocks = <0x90 0x7 0x90 0x9 0x90 0x8 0x90 0x4 0x90 0x3 0x90 0x6 0x90 0x5>;
+			clock-names = "core", "iface", "bus", "vcodec0_core", "vcodec0_bus", "vcodec1_core", "vcodec1_bus";
+			interconnects = <0x5 0x0 0x7 0x38 0x2d 0x7 0x91 0x8 0x7 0x6 0x1 0x7>;
+			interconnect-names = "cpu-cfg", "video-mem";
+			power-domains = <0x90 0x0 0x90 0x1 0x90 0x2 0x36 0x0>;
+			power-domain-names = "venus", "vcodec0", "vcodec1", "cx";
+			operating-points-v2 = <0x92>;
+			memory-region = <0x93>;
+			iommus = <0x35 0x1080 0x60>;
+			status = "okay";
+			video-decoder {
+				compatible = "venus-decoder";
+			};
+			video-encoder {
+				compatible = "venus-encoder";
+			};
+			opp-table {
+				compatible = "operating-points-v2";
+				phandle = <0x92>;
+				opp-240000000 {
+					opp-hz = <0x0 0xe4e1c00>;
+					required-opps = <0x24>;
+				};
+				opp-338000000 {
+					opp-hz = <0x0 0x14257880>;
+					required-opps = <0x25>;
+				};
+				opp-365000000 {
+					opp-hz = <0x0 0x15c17540>;
+					required-opps = <0x26>;
+				};
+				opp-444000000 {
+					status = "disabled";
+					opp-hz = <0x0 0x1a76e700>;
+					required-opps = <0x27>;
+				};
+				opp-533000000 {
+					status = "disabled";
+					opp-hz = <0x0 0x1fc4ef40>;
+					required-opps = <0x94>;
+				};
+			};
+		};
+		clock-controller@ab00000 {
+			compatible = "qcom,sm7150-videocc";
+			reg = <0x0 0xab00000 0x0 0x10000>;
+			clocks = <0x33 0x0 0x33 0x1>;
+			power-domains = "", "", "", "6", "", "", "";
+			#clock-cells = <0x1>;
+			#reset-cells = <0x1>;
+			#power-domain-cells = <0x1>;
+			phandle = <0x90>;
+		};
+		camss@ace0000 {
+			refgen-supply = <0x9d>;
+			mipi-csi-vdd-supply = <0x6d>;
+			power-domain-names = "ife0", "ife1", "top";
+			interconnects = <0x5 0x0 0x0 0x38 0xa 0x0 0x91 0x1 0x0 0x6 0x1 0x0 0x91 0x3 0x0 0x6 0x1 0x0 0xf3 0x1 0x0 0xf3 0x4 0x0>;
+			interconnect-names = "cam_ahb", "cam_hf_0_mnoc", "cam_hf_1_mnoc", "cam_hf_1_camnoc";
+			assigned-clocks = <0x89 0x13 0x89 0x59>;
+			assigned-clock-rates = <0x8f0d180 0x4c4b400>;
+			compatible = "qcom,sm7150-camss";
+			reg = <0x0 0xace0000 0x0 0x2000 0x0 0xace2000 0x0 0x2000 0x0 0xace4000 0x0 0x2000 0x0 0xace6000 0x0 0x2000 0x0 0xacb3000 0x0 0x1000 0x0 0xacba000 0x0 0x1000 0x0 0xacc8000 0x0 0x1000 0x0 0xacaf000 0x0 0x4000 0x0 0xacb6000 0x0 0x4000 0x0 0xacc4000 0x0 0x4000>;
+			reg-names = "csiphy0", "csiphy1", "csiphy2", "csiphy3", "csid0", "csid1", "csid2", "vfe0", "vfe1", "vfe_lite";
+			clocks = <0x3 0xb 0x3 0xc 0x89 0x12 0x89 0x13 0x89 0x1a 0x89 0x1b 0x89 0x24 0x89 0x1c 0x89 0x1d 0x89 0x25 0x89 0x1e 0x89 0x1f 0x89 0x26 0x89 0x20 0x89 0x21 0x89 0x27 0x89 0x22 0x89 0x23 0x89 0x59 0x89 0x2f 0x89 0x30 0x89 0x31 0x89 0x32 0x89 0x33 0x89 0x34 0x89 0x36 0x89 0x37 0x89 0x38 0x89 0x39 0x89 0x3a 0x89 0x3b 0x89 0x3d 0x89 0x3e 0x89 0x3f 0x89 0x40 0x89 0x41>;
+			clock-names = "cam_hf_axi", "cam_sf_axi", "camnoc_axi", "camnoc_axi_src", "cpas_ahb", "cphy_rx_src", "csiphy0", "csiphy0_timer", "csiphy0_timer_src", "csiphy1", "csiphy1_timer", "csiphy1_timer_src", "csiphy2", "csiphy2_timer", "csiphy2_timer_src", "csiphy3", "csiphy3_timer", "csiphy3_timer_src", "slow_ahb_src", "vfe0_axi", "vfe0", "vfe0_src", "vfe0_cphy_rx", "csi0", "vfe0_csid_src", "vfe1_axi", "vfe1", "vfe1_src", "vfe1_cphy_rx", "vfe1_csid", "vfe1_csid_src", "vfe_lite", "vfe_lite_src", "vfe_lite_cphy_rx", "vfe_lite_csid", "vfe_lite_csid_src";
+			interrupts = <0x0 0x1dd 0x1 0x0 0x1de 0x1 0x0 0x1df 0x1 0x0 0x25f 0x1 0x0 0x1d0 0x1 0x0 0x1d2 0x1 0x0 0x1b6 0x1 0x0 0x1d1 0x1 0x0 0x1d3 0x1 0x0 0x1b2 0x1>;
+			interrupt-names = "csiphy0", "csiphy1", "csiphy2", "csiphy3", "csid0", "csid1", "csid2", "vfe0", "vfe1", "vfe_lite";
+			power-domains = <0x89 0x1 0x89 0x2 0x89 0x5>;
+			iommus = <0x35 0x900 0x460 0x35 0xd00 0x460 0x35 0x880 0x460 0x35 0xc80 0x460 0x35 0x820 0x440 0x35 0xc20 0x440 0x35 0x920 0x460 0x35 0xd20 0x460 0x35 0x8a0 0x460 0x35 0xca0 0x460 0x35 0x940 0x460 0x35 0xd40 0x460 0x35 0x8c0 0x460 0x35 0xcc0 0x460>;
+			status = "okay";
+			ports {
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				port@0 {
+					reg = "", "", "", "";
+					endpoint {
+						data-lanes = <0x0 0x1 0x2 0x3>;
+						clock-lanes = <0x7>;
+						bus-type = <0x4>;
+						remote-endpoint = <0xfb>;
+						phandle = <0xfc>;
+					};
+				};
+				port@1 {
+					reg = <0x1>;
+				};
+				port@2 {
+					reg = <0x2>;
+					endpoint {
+						phandle = <0x10f>;
+						remote-endpoint = <0x10e>;
+						bus-type = <0x4>;
+						clock-lanes = <0x7>;
+						data-lanes = <0x0 0x1 0x2 0x3>;
+					};
+				};
+				port@3 {
+					reg = <0x3>;
+				};
+			};
+		};
+		clock-controller@ad00000 {
+			compatible = "qcom,sm7150-camcc";
+			reg = <0x0 0xad00000 0x0 0x10000>;
+			clocks = <0x33 0x0 0x33 0x1 0x34>;
+			power-domains = "", "", "", "6", "", "", "";
+			#clock-cells = <0x1>;
+			#reset-cells = <0x1>;
+			#power-domain-cells = <0x1>;
+			phandle = <0x89>;
+		};
+		display-subsystem@ae00000 {
+			compatible = "qcom,sm7150-mdss";
+			reg = <0x0 0xae00000 0x0 0x1000>;
+			reg-names = "mdss";
+			resets = <0x95 0x0>;
+			interrupts = <0x0 0x53 0x4>;
+			clocks = <0x95 0x1 0x3 0x18 0x3 0x19 0x95 0x1a>;
+			clock-names = "iface", "bus", "nrt_bus", "core";
+			interconnects = <0x91 0x5 0x7 0x6 0x1 0x7 0x91 0x6 0x7 0x6 0x1 0x7 0x5 0x0 0x3 0x38 0x13 0x3>;
+			interconnect-names = "mdp0-mem", "mdp1-mem", "cpu-cfg";
+			power-domains = <0x95 0x0>;
+			iommus = <0x35 0x800 0x440>;
+			interrupt-controller;
+			#interrupt-cells = <0x1>;
+			#address-cells = <0x2>;
+			#size-cells = <0x2>;
+			ranges;
+			status = "okay";
+			phandle = <0x96>;
+			display-controller@ae01000 {
+				compatible = "qcom,sm7150-dpu";
+				reg = <0x0 0xae01000 0x0 0x8f000 0x0 0xaeb0000 0x0 0x2008>;
+				reg-names = "mdp", "vbif";
+				interrupts-extended = <0x96 0x0>;
+				clocks = <0x3 0x18 0x95 0x1 0x95 0x22 0x95 0x1c 0x95 0x1a 0x95 0x26>;
+				clock-names = "bus", "iface", "rot", "lut", "core", "vsync";
+				assigned-clocks = <0x95 0x26>;
+				assigned-clock-rates = <0x124f800>;
+				operating-points-v2 = <0x97>;
+				power-domains = "", "", "", "6", "", "", "";
+				ports {
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					port@0 {
+						reg = "", "", "", "";
+						endpoint {
+							remote-endpoint = <0x98>;
+							phandle = <0x9e>;
+						};
+					};
+					port@1 {
+						reg = <0x1>;
+						endpoint {
+							remote-endpoint = <0x99>;
+							phandle = <0xab>;
+						};
+					};
+				};
+				opp-table {
+					compatible = "operating-points-v2";
+					phandle = <0x97>;
+					opp-19200000 {
+						opp-hz = <0x0 0x124f800>;
+						required-opps = <0x9a>;
+					};
+					opp-200000000 {
+						opp-hz = <0x0 0xbebc200>;
+						required-opps = <0x24>;
+					};
+					opp-300000000 {
+						opp-hz = <0x0 0x11e1a300>;
+						required-opps = <0x25>;
+					};
+					opp-344000000 {
+						opp-hz = <0x0 0x14810600>;
+						required-opps = <0x26>;
+					};
+					opp-430000000 {
+						opp-hz = <0x0 0x19a14780>;
+						required-opps = <0x27>;
+					};
+				};
+			};
+			dsi@ae94000 {
+				compatible = "qcom,sm7150-dsi-ctrl", "qcom,mdss-dsi-ctrl";
+				reg = <0x0 0xae94000 0x0 0x400>;
+				reg-names = "dsi_ctrl";
+				interrupts-extended = <0x96 0x4>;
+				clocks = <0x95 0x3 0x95 0x6 0x95 0x1e 0x95 0x16 0x95 0x1 0x3 0x18>;
+				clock-names = "byte", "byte_intf", "pixel", "core", "iface", "bus";
+				assigned-clocks = <0x95 0x4 0x95 0x1f>;
+				assigned-clock-parents = <0x9b 0x0 0x9b 0x1>;
+				operating-points-v2 = <0x9c>;
+				power-domains = "", "", "", "6", "", "", "";
+				phys = <0x9b>;
+				phy-names = "dsi";
+				refgen-supply = <0x9d>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "okay";
+				vdda-supply = <0x6d>;
+				qcom,dual-dsi-mode;
+				qcom,master-dsi;
+				qcom,sync-dual-dsi;
+				ports {
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					port@0 {
+						reg = "", "", "", "";
+						endpoint {
+							remote-endpoint = <0x9e>;
+							phandle = <0x98>;
+						};
+					};
+					port@1 {
+						reg = <0x1>;
+						endpoint {
+							data-lanes = <0x0 0x1 0x2 0x3>;
+							remote-endpoint = <0x9f>;
+							status = "okay";
+							phandle = <0xa8>;
+						};
+					};
+				};
+				panel@0 {
+					compatible = "eebbk,h130-sharp-wqhd";
+					reg = "", "", "", "";
+					vddio-supply = <0xa0>;
+					reset-gpios = <0xa1 0x9 0x1>;
+					enable-gpios = <0xa1 0x4 0x0>;
+					enp-gpios = "", "", "", "T", "", "", "@", "", "", "";
+					enn-gpios = "", "", "", "T", "", "", "A", "", "", "";
+					backlight = <0xa2>;
+					pinctrl-names = "default";
+					pinctrl-0 = <0xa3 0xa4 0xa5 0xa6 0xa7>;
+					phandle = <0x2>;
+					ports {
+						#address-cells = <0x1>;
+						#size-cells = "", "", "", "";
+						port@0 {
+							reg = "", "", "", "";
+							endpoint {
+								remote-endpoint = <0xa8>;
+								phandle = <0x9f>;
+							};
+						};
+						port@1 {
+							reg = <0x1>;
+							endpoint {
+								remote-endpoint = <0xa9>;
+								phandle = <0xac>;
+							};
+						};
+					};
+				};
+			};
+			phy@ae94400 {
+				compatible = "qcom,dsi-phy-10nm";
+				reg = <0x0 0xae94400 0x0 0x200 0x0 0xae94600 0x0 0x280 0x0 0xae94a00 0x0 0x1e0>;
+				reg-names = "dsi_phy", "dsi_phy_lane", "dsi_pll";
+				clocks = <0x95 0x1 0x33 0x0>;
+				clock-names = "iface", "ref";
+				#clock-cells = <0x1>;
+				#phy-cells = "", "", "", "";
+				status = "okay";
+				vdds-supply = <0x6c>;
+				phandle = <0x9b>;
+			};
+			dsi@ae96000 {
+				compatible = "qcom,sm7150-dsi-ctrl", "qcom,mdss-dsi-ctrl";
+				reg = <0x0 0xae96000 0x0 0x400>;
+				reg-names = "dsi_ctrl";
+				interrupts-extended = <0x96 0x5>;
+				clocks = <0x95 0x7 0x95 0xa 0x95 0x20 0x95 0x18 0x95 0x1 0x3 0x18>;
+				clock-names = "byte", "byte_intf", "pixel", "core", "iface", "bus";
+				assigned-clocks = <0x95 0x8 0x95 0x21>;
+				assigned-clock-parents = <0x9b 0x0 0x9b 0x1>;
+				operating-points-v2 = <0x9c>;
+				power-domains = "", "", "", "6", "", "", "";
+				phys = <0xaa>;
+				phy-names = "dsi";
+				refgen-supply = <0x9d>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				status = "okay";
+				vdda-supply = <0x6d>;
+				qcom,dual-dsi-mode;
+				qcom,sync-dual-dsi;
+				ports {
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					port@0 {
+						reg = "", "", "", "";
+						endpoint {
+							remote-endpoint = <0xab>;
+							phandle = <0x99>;
+						};
+					};
+					port@1 {
+						reg = <0x1>;
+						endpoint {
+							data-lanes = <0x0 0x1 0x2 0x3>;
+							remote-endpoint = <0xac>;
+							status = "okay";
+							phandle = <0xa9>;
+						};
+					};
+				};
+			};
+			phy@ae96400 {
+				compatible = "qcom,dsi-phy-10nm";
+				reg = <0x0 0xae96400 0x0 0x200 0x0 0xae96600 0x0 0x280 0x0 0xae96a00 0x0 0x1e0>;
+				reg-names = "dsi_phy", "dsi_phy_lane", "dsi_pll";
+				clocks = <0x95 0x1 0x33 0x0>;
+				clock-names = "iface", "ref";
+				#clock-cells = <0x1>;
+				#phy-cells = "", "", "", "";
+				status = "okay";
+				vdds-supply = <0x6c>;
+				phandle = <0xaa>;
+			};
+		};
+		clock-controller@af00000 {
+			compatible = "qcom,sm7150-dispcc";
+			reg = <0x0 0xaf00000 0x0 0x200000>;
+			clocks = <0x33 0x0 0x33 0x1 0x3 0x16 0x34 0x9b 0x0 0x9b 0x1 0xaa 0x0 0xaa 0x1 0x0 0x0>;
+			power-domains = "", "", "", "6", "", "", "";
+			#clock-cells = <0x1>;
+			#reset-cells = <0x1>;
+			#power-domain-cells = <0x1>;
+			status = "okay";
+			phandle = <0x95>;
+		};
+		interrupt-controller@b220000 {
+			compatible = "qcom,sm7150-pdc", "qcom,pdc";
+			reg = <0x0 0xb220000 0x0 0x30000>;
+			interrupt-parent = <0x1>;
+			qcom,pdc-ranges = <0x0 0x1e0 0x5e 0x5e 0x261 0x1f 0x7d 0x3f 0x1>;
+			#interrupt-cells = <0x2>;
+			interrupt-controller;
+			phandle = <0x71>;
+		};
+		thermal-sensor@c263000 {
+			compatible = "qcom,sm7150-tsens", "qcom,tsens-v2";
+			reg = <0x0 0xc263000 0x0 0x1ff 0x0 0xc222000 0x0 0x1ff>;
+			interrupts = <0x0 0x1fa 0x4 0x0 0x1fc 0x4>;
+			interrupt-names = "uplow", "critical";
+			#qcom,sensors = <0xf>;
+			#thermal-sensor-cells = <0x1>;
+			phandle = <0xc1>;
+		};
+		thermal-sensor@c265000 {
+			compatible = "qcom,sm7150-tsens", "qcom,tsens-v2";
+			reg = <0x0 0xc265000 0x0 0x1ff 0x0 0xc223000 0x0 0x1ff>;
+			interrupts = <0x0 0x1fb 0x4 0x0 0x1fd 0x4>;
+			interrupt-names = "uplow", "critical";
+			#qcom,sensors = <0xa>;
+			#thermal-sensor-cells = <0x1>;
+			phandle = <0xd9>;
+		};
+		power-management@c300000 {
+			compatible = "qcom,sm7150-aoss-qmp", "qcom,aoss-qmp";
+			reg = <0x0 0xc300000 0x0 0x400>;
+			interrupts = <0x0 0x185 0x1>;
+			mboxes = "", "", "", "2", "", "", "";
+			#clock-cells = "", "", "", "";
+			phandle = <0x6f>;
+		};
+		sram@c3f0000 {
+			compatible = "qcom,rpmh-stats";
+			reg = <0x0 0xc3f0000 0x0 0x400>;
+		};
+		spmi@c440000 {
+			compatible = "qcom,spmi-pmic-arb";
+			reg = <0x0 0xc440000 0x0 0x1100 0x0 0xc600000 0x0 0x2000000 0x0 0xe600000 0x0 0x100000 0x0 0xe700000 0x0 0xa0000 0x0 0xc40a000 0x0 0x26000>;
+			reg-names = "core", "chnls", "obsrvr", "intr", "cnfg";
+			interrupts-extended = <0x71 0x1 0x4>;
+			interrupt-names = "periph_irq";
+			qcom,ee = "", "", "", "";
+			qcom,channel = "", "", "", "";
+			interrupt-controller;
+			#interrupt-cells = <0x4>;
+			#address-cells = <0x2>;
+			#size-cells = "", "", "", "";
+			pmic@a {
+				#size-cells = "", "", "", "";
+				#address-cells = <0x1>;
+				reg = <0xa 0x0>;
+				compatible = "qcom,pm8009", "qcom,spmi-pmic";
+				gpio@c000 {
+					phandle = <0xeb>;
+					#interrupt-cells = <0x2>;
+					interrupt-controller;
+					gpio-reserved-ranges = <0x2 0x1>;
+					gpio-ranges = <0xeb 0x0 0x0 0x4>;
+					#gpio-cells = <0x2>;
+					gpio-controller;
+					reg = <0xc000>;
+					compatible = "qcom,pm8005-gpio", "qcom,spmi-gpio";
+					front-id-standby-sleep-state {
+						pins = "gpio2";
+						function = "normal";
+						power-source = <0x1>;
+						bias-pull-down;
+						phandle = <0x10b>;
+					};
+					front-id-standby-identify-state {
+						pins = "gpio2";
+						function = "normal";
+						power-source = <0x1>;
+						bias-disable;
+						phandle = <0x108>;
+					};
+					front-id-reset-sleep-state {
+						pins = "gpio1";
+						function = "normal";
+						power-source = <0x1>;
+						bias-pull-down;
+						phandle = <0x10a>;
+					};
+					front-id-reset-identify-state {
+						pins = "gpio1";
+						function = "normal";
+						power-source = <0x1>;
+						bias-disable;
+						phandle = <0x107>;
+					};
+					rear-cam-reset-sleep-state {
+						pins = "gpio4";
+						function = "normal";
+						power-source = <0x1>;
+						bias-pull-down;
+						phandle = <0xfa>;
+					};
+					rear-cam-reset-default-state {
+						pins = "gpio4";
+						function = "normal";
+						power-source = <0x1>;
+						bias-disable;
+						phandle = <0xf9>;
+					};
+				};
+			};
+			pmic@0 {
+				compatible = "qcom,pm6150", "qcom,spmi-pmic";
+				reg = "", "", "", "", "", "", "", "";
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				pon@800 {
+					compatible = "qcom,pm8998-pon";
+					reg = <0x800>;
+					mode-bootloader = <0x2>;
+					mode-recovery = <0x1>;
+					pwrkey {
+						compatible = "qcom,pm8941-pwrkey";
+						interrupts = <0x0 0x8 0x0 0x3>;
+						debounce = <0x3d09>;
+						bias-pull-up;
+						linux,code = <0x74>;
+					};
+					resin {
+						linux,code = <0x72>;
+						compatible = "qcom,pm8941-resin";
+						interrupts = <0x0 0x8 0x1 0x3>;
+						debounce = <0x3d09>;
+						bias-pull-up;
+						status = "okay";
+					};
+				};
+				usb-vbus-regulator@1100 {
+					phandle = <0x103>;
+					regulator-max-microamp = <0x7a120>;
+					regulator-min-microamp = <0x7a120>;
+					compatible = "qcom,pm6150-vbus-reg", "qcom,pm8150b-vbus-reg";
+					reg = <0x1100>;
+					status = "okay";
+				};
+				typec@1500 {
+					vdd-vbus-supply = <0x103>;
+					io-channel-names = "vbus", "ibus", "chg-temp", "conn-temp";
+					io-channels = <0xad 0x8 0xad 0x7 0xad 0x9 0x102 0x4d>;
+					eebbk,h130-pd-sink;
+					vdd-pdphy-supply = <0x85>;
+					compatible = "qcom,pm6150-typec", "qcom,pm8150b-typec";
+					reg = <0x1500 0x1700>;
+					interrupts = <0x0 0x15 0x0 0x1 0x0 0x15 0x1 0x3 0x0 0x15 0x2 0x1 0x0 0x15 0x3 0x3 0x0 0x15 0x4 0x1 0x0 0x15 0x5 0x1 0x0 0x15 0x6 0x3 0x0 0x15 0x7 0x1 0x0 0x17 0x0 0x1 0x0 0x17 0x1 0x1 0x0 0x17 0x2 0x1 0x0 0x17 0x3 0x1 0x0 0x17 0x4 0x1 0x0 0x17 0x5 0x1 0x0 0x17 0x6 0x1 0x0 0x17 0x7 0x1>;
+					interrupt-names = "or-rid-detect-change", "vpd-detect", "cc-state-change", "vconn-oc", "vbus-change", "attach-detach", "legacy-cable-detect", "try-snk-src-detect", "sig-tx", "sig-rx", "msg-tx", "msg-rx", "msg-tx-failed", "msg-tx-discarded", "msg-rx-discarded", "fr-swap";
+					status = "okay";
+					connector {
+						source-pdos = <0x26019032>;
+						op-sink-microwatt = <0x2625a0>;
+						sink-pdos = <0x260190c8 0x2d0a0>;
+						self-powered;
+						data-role = "dual";
+						power-role = "dual";
+						compatible = "usb-c-connector";
+						port {
+							endpoint {
+								phandle = <0x105>;
+								remote-endpoint = <0x104>;
+							};
+						};
+					};
+				};
+				temp-alarm@2400 {
+					compatible = "qcom,spmi-temp-alarm";
+					reg = "", "", "$";
+					interrupts = <0x0 0x24 0x0 0x1>;
+					io-channels = <0xad 0x6>;
+					io-channel-names = "thermal";
+					#thermal-sensor-cells = "", "", "", "";
+					phandle = <0xda>;
+				};
+				adc@3100 {
+					compatible = "qcom,spmi-adc5";
+					reg = "", "", "1";
+					interrupts = <0x0 0x31 0x0 0x1>;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					#io-channel-cells = <0x1>;
+					phandle = <0xad>;
+					channel@9 {
+						qcom,pre-scaling = <0x1 0x1>;
+						label = "chg_temp";
+						reg = <0x9>;
+					};
+					channel@8 {
+						qcom,pre-scaling = <0x1 0x10>;
+						label = "usb_in_v_div_16";
+						reg = <0x8>;
+					};
+					channel@7 {
+						qcom,pre-scaling = <0x1 0x1>;
+						label = "usb_in_i_uv";
+						reg = <0x7>;
+					};
+					channel@2a {
+						qcom,pre-scaling = <0x1 0x1>;
+						qcom,hw-settle-time = <0xc8>;
+						qcom,ratiometric;
+						label = "bat_therm_30k";
+						reg = <0x2a>;
+					};
+					channel@6 {
+						reg = <0x6>;
+						label = "die_temp";
+					};
+					bat_therm@4a {
+						reg = <0x4a>;
+						label = "bat_therm";
+						qcom,ratiometric;
+						qcom,hw-settle-time = <0xc8>;
+						qcom,pre-scaling = <0x1 0x1>;
+					};
+				};
+				adc-tm@3500 {
+					compatible = "qcom,spmi-adc-tm5";
+					reg = "", "", "5";
+					interrupts = <0x0 0x35 0x0 0x1>;
+					#thermal-sensor-cells = <0x1>;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					status = "disabled";
+				};
+				qgauge@4800 {
+					monitored-battery = <0xed>;
+					compatible = "qcom,pm6150-qg";
+					reg = "", "", "H";
+					io-channels = <0xad 0x2a 0xad 0x8 0xad 0x7>;
+					io-channel-names = "batt-therm", "usb-vbus", "usb-ibus";
+					nvmem = <0xae>;
+					status = "okay";
+				};
+				rtc@6000 {
+					compatible = "qcom,pm8941-rtc";
+					reg = "", "", "`", "", "", "a";
+					reg-names = "rtc", "alarm";
+					interrupts = <0x0 0x61 0x1 0x1>;
+					status = "okay";
+				};
+				nvram@b600 {
+					read-only;
+					compatible = "qcom,spmi-sdam";
+					reg = <0xb600>;
+					#address-cells = <0x1>;
+					#size-cells = <0x1>;
+					ranges = <0x0 0xb600 0x100>;
+					phandle = <0xae>;
+				};
+				gpio@c000 {
+					compatible = "qcom,pm6150-gpio", "qcom,spmi-gpio";
+					reg = <0xc000>;
+					gpio-controller;
+					gpio-ranges = <0xaf 0x0 0x0 0xa>;
+					#gpio-cells = <0x2>;
+					interrupt-controller;
+					#interrupt-cells = <0x2>;
+					phandle = <0xaf>;
+				};
+			};
+			pmic@1 {
+				compatible = "qcom,pm6150", "qcom,spmi-pmic";
+				reg = <0x1 0x0>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				vibrator@5300 {
+					compatible = "qcom,pm6150-vib", "qcom,pmi632-vib";
+					reg = "", "", "S";
+					status = "disabled";
+				};
+			};
+			pmic@4 {
+				compatible = "qcom,pm6150l", "qcom,spmi-pmic";
+				reg = <0x4 0x0>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				temp-alarm@2400 {
+					io-channels = <0x102 0x6>;
+					io-channel-names = "thermal";
+					compatible = "qcom,spmi-temp-alarm";
+					reg = "", "", "$";
+					interrupts = <0x4 0x24 0x0 0x3>;
+					#thermal-sensor-cells = "", "", "", "";
+					phandle = <0xdb>;
+				};
+				adc@3100 {
+					phandle = <0x102>;
+					compatible = "qcom,spmi-adc5";
+					reg = "", "", "1";
+					interrupts = <0x4 0x31 0x0 0x1>;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					#io-channel-cells = <0x1>;
+					channel@4d {
+						qcom,hw-settle-time = <0xc8>;
+						qcom,ratiometric;
+						qcom,pre-scaling = <0x1 0x1>;
+						label = "conn_therm";
+						reg = <0x4d>;
+					};
+					channel@0 {
+						reg = "", "", "", "";
+						qcom,pre-scaling = <0x1 0x1>;
+						label = "ref_gnd";
+					};
+					channel@1 {
+						reg = <0x1>;
+						qcom,pre-scaling = <0x1 0x1>;
+						label = "vref_1p25";
+					};
+					channel@6 {
+						reg = <0x6>;
+						qcom,pre-scaling = <0x1 0x1>;
+						label = "die_temp";
+					};
+					channel@83 {
+						reg = <0x83>;
+						qcom,pre-scaling = <0x1 0x3>;
+						label = "vph_pwr";
+					};
+				};
+				adc-tm@3500 {
+					compatible = "qcom,spmi-adc-tm5";
+					reg = "", "", "5";
+					interrupts = <0x4 0x35 0x0 0x1>;
+					#thermal-sensor-cells = <0x1>;
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					status = "disabled";
+				};
+				gpio@c000 {
+					compatible = "qcom,pm6150l-gpio", "qcom,spmi-gpio";
+					reg = <0xc000>;
+					gpio-controller;
+					gpio-ranges = <0xa1 0x0 0x0 0xc>;
+					#gpio-cells = <0x2>;
+					interrupt-controller;
+					#interrupt-cells = <0x2>;
+					phandle = <0xa1>;
+					volume-up-state {
+						phandle = <0xfd>;
+						power-source = "", "", "", "";
+						bias-pull-up;
+						input-enable;
+						function = "normal";
+						pins = "gpio2";
+					};
+					panel-reset-state {
+						pins = "gpio9";
+						function = "func1";
+						bias-disable;
+						output-low;
+						power-source = <0x1>;
+						phandle = <0xa3>;
+					};
+					panel-en-state {
+						pins = "gpio4";
+						function = "normal";
+						bias-disable;
+						output-low;
+						phandle = <0xa7>;
+					};
+					panel-backlight-en-state {
+						pins = "gpio5";
+						function = "normal";
+						bias-disable;
+						output-low;
+						phandle = <0xdd>;
+					};
+				};
+			};
+			pmic@5 {
+				compatible = "qcom,pm6150l", "qcom,spmi-pmic";
+				reg = <0x5 0x0>;
+				#address-cells = <0x1>;
+				#size-cells = "", "", "", "";
+				led-controller@d300 {
+					compatible = "qcom,pm6150l-flash-led", "qcom,spmi-flash-led";
+					reg = <0xd300>;
+					status = "okay";
+					led-0 {
+						flash-max-timeout-us = <0x222e0>;
+						flash-max-microamp = <0x3d090>;
+						led-max-microamp = <0x186a0>;
+						led-sources = <0x1>;
+						color = "", "", "", "";
+						function = "flash";
+					};
+				};
+				pwm {
+					compatible = "qcom,pm6150l-lpg", "qcom,pm8150l-lpg";
+					#address-cells = <0x1>;
+					#size-cells = "", "", "", "";
+					#pwm-cells = <0x2>;
+					status = "okay";
+					phandle = <0xdc>;
+				};
+				leds@d800 {
+					compatible = "qcom,pm6150l-wled";
+					reg = <0xd800 0xd900>;
+					interrupts = <0x5 0xd8 0x1 0x1 0x5 0xd8 0x2 0x1>;
+					interrupt-names = "ovp", "short";
+					label = "backlight";
+					status = "disabled";
+				};
+			};
+		};
+		sram@146aa000 {
+			compatible = "qcom,sm7150-imem", "syscon", "simple-mfd";
+			reg = <0x0 0x146aa000 0x0 0x2000>;
+			ranges = <0x0 0x0 0x146aa000 0x2000>;
+			#address-cells = <0x1>;
+			#size-cells = <0x1>;
+			pil-reloc@94c {
+				compatible = "qcom,pil-reloc-info";
+				reg = <0x94c 0xc8>;
+			};
+		};
+		iommu@15000000 {
+			compatible = "qcom,sm7150-smmu-500", "qcom,smmu-500", "arm,mmu-500";
+			reg = <0x0 0x15000000 0x0 0x100000>;
+			interrupts = <0x0 0x41 0x4 0x0 0x60 0x4 0x0 0x61 0x4 0x0 0x62 0x4 0x0 0x63 0x4 0x0 0x64 0x4 0x0 0x65 0x4 0x0 0x66 0x4 0x0 0x67 0x4 0x0 0x68 0x4 0x0 0x69 0x4 0x0 0x6a 0x4 0x0 0x6b 0x4 0x0 0x6c 0x4 0x0 0x6d 0x4 0x0 0x6e 0x4 0x0 0x6f 0x4 0x0 0x70 0x4 0x0 0x71 0x4 0x0 0x72 0x4 0x0 0x73 0x4 0x0 0x74 0x4 0x0 0x75 0x4 0x0 0x76 0x4 0x0 0xb5 0x4 0x0 0xb6 0x4 0x0 0xb7 0x4 0x0 0xb8 0x4 0x0 0xb9 0x4 0x0 0xba 0x4 0x0 0xbb 0x4 0x0 0xbc 0x4 0x0 0xbd 0x4 0x0 0xbe 0x4 0x0 0xbf 0x4 0x0 0xc0 0x4 0x0 0x13b 0x4 0x0 0x13c 0x4 0x0 0x13d 0x4 0x0 0x13e 0x4 0x0 0x13f 0x4 0x0 0x140 0x4 0x0 0x141 0x4 0x0 0x142 0x4 0x0 0x143 0x4 0x0 0x144 0x4 0x0 0x145 0x4 0x0 0x146 0x4 0x0 0x147 0x4 0x0 0x148 0x4 0x0 0x149 0x4 0x0 0x14a 0x4 0x0 0x14b 0x4 0x0 0x14c 0x4 0x0 0x14d 0x4 0x0 0x14e 0x4 0x0 0x14f 0x4 0x0 0x150 0x4 0x0 0x151 0x4 0x0 0x152 0x4 0x0 0x153 0x4 0x0 0x154 0x4 0x0 0x155 0x4 0x0 0x156 0x4 0x0 0x157 0x4 0x0 0x18e 0x4 0x0 0x18f 0x4 0x0 0x190 0x4 0x0 0x191 0x4 0x0 0x192 0x4 0x0 0x193 0x4 0x0 0x194 0x4 0x0 0x195 0x4 0x0 0x196 0x4 0x0 0x197 0x4 0x0 0x198 0x4 0x0 0x199 0x4 0x0 0x19a 0x4 0x0 0x19b 0x4 0x0 0x19c 0x4 0x0 0x19d 0x4>;
+			#iommu-cells = <0x2>;
+			#global-interrupts = <0x1>;
+			dma-coherent;
+			phandle = <0x35>;
+		};
+		interrupt-controller@17a00000 {
+			compatible = "arm,gic-v3";
+			reg = <0x0 0x17a00000 0x0 0x10000 0x0 0x17a60000 0x0 0x100000>;
+			interrupts = <0x1 0x9 0x4>;
+			#interrupt-cells = <0x3>;
+			interrupt-controller;
+			#address-cells = <0x2>;
+			#size-cells = <0x2>;
+			ranges;
+			phandle = <0x1>;
+		};
+		mailbox@17c00000 {
+			compatible = "qcom,sm7150-apss-shared", "qcom,sdm845-apss-shared";
+			reg = <0x0 0x17c00000 0x0 0x1000>;
+			#mbox-cells = <0x1>;
+			phandle = <0x32>;
+		};
+		watchdog@17c10000 {
+			compatible = "qcom,apss-wdt-sm7150", "qcom,kpss-wdt";
+			reg = <0x0 0x17c10000 0x0 0x1000>;
+			clocks = <0x34>;
+			interrupts = <0x0 0x0 0x1>;
+		};
+		timer@17c20000 {
+			compatible = "arm,armv7-timer-mem";
+			reg = <0x0 0x17c20000 0x0 0x1000>;
+			ranges = "", "", "", "", "", "", "", "", "", "", "", "", " ", "", "";
+			#address-cells = <0x1>;
+			#size-cells = <0x1>;
+			frame@17c21000 {
+				reg = <0x17c21000 0x1000 0x17c22000 0x1000>;
+				interrupts = <0x0 0x8 0x4 0x0 0x6 0x4>;
+				frame-number = "", "", "", "";
+			};
+			frame@17c23000 {
+				reg = <0x17c23000 0x1000>;
+				interrupts = <0x0 0x9 0x4>;
+				frame-number = <0x1>;
+				status = "disabled";
+			};
+			frame@17c25000 {
+				reg = <0x17c25000 0x1000>;
+				interrupts = <0x0 0xa 0x4>;
+				frame-number = <0x2>;
+				status = "disabled";
+			};
+			frame@17c27000 {
+				reg = <0x17c27000 0x1000>;
+				interrupts = <0x0 0xb 0x4>;
+				frame-number = <0x3>;
+				status = "disabled";
+			};
+			frame@17c29000 {
+				reg = <0x17c29000 0x1000>;
+				interrupts = <0x0 0xc 0x4>;
+				frame-number = <0x4>;
+				status = "disabled";
+			};
+			frame@17c2b000 {
+				reg = <0x17c2b000 0x1000>;
+				interrupts = <0x0 0xd 0x4>;
+				frame-number = <0x5>;
+				status = "disabled";
+			};
+			frame@17c2d000 {
+				reg = <0x17c2d000 0x1000>;
+				interrupts = <0x0 0xe 0x4>;
+				frame-number = <0x6>;
+				status = "disabled";
+			};
+		};
+		rsc@18200000 {
+			compatible = "qcom,rpmh-rsc";
+			reg = <0x0 0x18200000 0x0 0x10000 0x0 0x18210000 0x0 0x10000 0x0 0x18220000 0x0 0x10000>;
+			reg-names = "drv-0", "drv-1", "drv-2";
+			interrupts = <0x0 0x3 0x4 0x0 0x4 0x4 0x0 0x5 0x4>;
+			power-domains = <0x28>;
+			qcom,tcs-offset = <0xd00>;
+			qcom,drv-id = <0x2>;
+			qcom,tcs-config = <0x2 0x2 0x0 0x3 0x1 0x3 0x3 0x1>;
+			label = "apps_rsc";
+			regulators-2 {
+				compatible = "eebbk,h130-pm8009-rpmh-regulators";
+				qcom,pmic-id = "f";
+				status = "okay";
+				ldo6 {
+					regulator-name = "s6-front-camera-analog";
+					status = "okay";
+					qcom,always-wait-for-ack;
+					regulator-min-microvolt = <0x2ab980>;
+					regulator-max-microvolt = <0x2ab980>;
+					regulator-allow-set-load;
+					regulator-allowed-modes = <0x1 0x3>;
+					phandle = <0x10d>;
+				};
+				ldo2 {
+					regulator-name = "s6-front-camera-digital";
+					status = "okay";
+					qcom,always-wait-for-ack;
+					regulator-min-microvolt = <0x124f80>;
+					regulator-max-microvolt = <0x124f80>;
+					phandle = <0x10c>;
+				};
+				smps2 {
+					qcom,always-wait-for-ack;
+					regulator-allow-set-load;
+					regulator-max-microvolt = <0x2ab980>;
+					regulator-min-microvolt = <0x2ab980>;
+					phandle = <0xfe>;
+					regulator-name = "s6-rear-camera-focus";
+				};
+				ldo7 {
+					regulator-name = "s6-rear-camera-io";
+					qcom,always-wait-for-ack;
+					regulator-min-microvolt = <0x1b7740>;
+					regulator-max-microvolt = <0x1b7740>;
+					phandle = <0xf8>;
+				};
+				ldo5 {
+					regulator-name = "s6-rear-camera-analog";
+					regulator-allow-set-load;
+					regulator-allowed-modes = <0x1 0x3>;
+					qcom,always-wait-for-ack;
+					regulator-min-microvolt = <0x2ab980>;
+					regulator-max-microvolt = <0x2ab980>;
+					phandle = <0xf7>;
+				};
+				ldo1 {
+					regulator-name = "s6-rear-camera-digital";
+					regulator-allow-set-load;
+					regulator-allowed-modes = <0x1 0x3>;
+					qcom,always-wait-for-ack;
+					regulator-min-microvolt = <0x10c8e0>;
+					regulator-max-microvolt = <0x10c8e0>;
+					phandle = <0xf6>;
+				};
+			};
+			bcm-voter {
+				compatible = "qcom,bcm-voter";
+				phandle = <0x66>;
+			};
+			clock-controller {
+				compatible = "qcom,sm7150-rpmh-clk", "qcom,sc7180-rpmh-clk";
+				clocks = <0xb0>;
+				clock-names = "xo";
+				#clock-cells = <0x1>;
+				phandle = <0x33>;
+			};
+			power-controller {
+				compatible = "qcom,sm7150-rpmhpd";
+				operating-points-v2 = <0xb1>;
+				#power-domain-cells = <0x1>;
+				phandle = <0x36>;
+				opp-table {
+					compatible = "operating-points-v2";
+					phandle = <0xb1>;
+					opp1 {
+						opp-level = <0x10>;
+					};
+					opp2 {
+						opp-level = <0x30>;
+						phandle = <0x9a>;
+					};
+					opp3 {
+						opp-level = <0x40>;
+						phandle = <0x24>;
+					};
+					opp4 {
+						opp-level = <0x80>;
+						phandle = <0x25>;
+					};
+					opp5 {
+						opp-level = <0xc0>;
+						phandle = <0x26>;
+					};
+					opp6 {
+						opp-level = <0xe0>;
+					};
+					opp7 {
+						opp-level = <0x100>;
+						phandle = <0x27>;
+					};
+					opp8 {
+						opp-level = <0x140>;
+					};
+					opp9 {
+						opp-level = <0x150>;
+					};
+					opp10 {
+						opp-level = <0x180>;
+						phandle = <0x94>;
+					};
+					opp11 {
+						opp-level = <0x1a0>;
+					};
+				};
+			};
+			regulators-0 {
+				compatible = "qcom,pm6150-rpmh-regulators";
+				qcom,pmic-id = "a";
+				vdd-s4-supply = <0xb2>;
+				vdd-s5-supply = <0xb2>;
+				vdd-l4-l7-l8-supply = <0xb3>;
+				vdd-l11-l12-l13-supply = <0xb4>;
+				vdd-l5-l16-l17-l18-l19-supply = <0xb5>;
+				vdd-l10-l14-l15-supply = <0xb2>;
+				smps4 {
+					regulator-min-microvolt = <0xc92c0>;
+					regulator-max-microvolt = <0x111700>;
+					phandle = <0xb3>;
+				};
+				smps5 {
+					regulator-min-microvolt = <0x1a9c80>;
+					regulator-max-microvolt = <0x1f20c0>;
+					phandle = <0xb4>;
+				};
+				ldo4 {
+					regulator-min-microvolt = <0xc92c0>;
+					regulator-max-microvolt = <0xe09c0>;
+					phandle = <0x6c>;
+				};
+				ldo10 {
+					regulator-min-microvolt = <0x1a3cc0>;
+					regulator-max-microvolt = <0x1bf440>;
+					phandle = <0x47>;
+				};
+				ldo15 {
+					regulator-min-microvolt = <0x19f100>;
+					regulator-max-microvolt = <0x1d0d80>;
+					phandle = <0xe8>;
+				};
+				ldo13 {
+					regulator-min-microvolt = <0x1b7740>;
+					regulator-max-microvolt = <0x1d0d80>;
+					phandle = <0xa0>;
+				};
+				ldo11 {
+					regulator-min-microvolt = <0x19e100>;
+					regulator-max-microvolt = <0x1e4600>;
+					phandle = <0x84>;
+				};
+				ldo17 {
+					regulator-min-microvolt = <0x2dc6c0>;
+					regulator-max-microvolt = "", "1Q";
+					phandle = <0x85>;
+				};
+				ldo12 {
+					regulator-min-microvolt = <0x19e100>;
+					regulator-max-microvolt = <0x1dc900>;
+					phandle = <0x6a>;
+				};
+				ldo19 {
+					regulator-min-microvolt = <0x2cec00>;
+					regulator-max-microvolt = <0x326a40>;
+					phandle = <0x69>;
+				};
+				ldo9 {
+					regulator-min-microvolt = <0x98580>;
+					regulator-max-microvolt = <0xb98c0>;
+					phandle = <0xb8>;
+				};
+			};
+			regulators-1 {
+				compatible = "qcom,pm6150l-rpmh-regulators";
+				qcom,pmic-id = "c";
+				vdd-s8-supply = <0xb2>;
+				vdd-l2-l3-supply = <0xb6>;
+				vdd-bob-supply = <0xb2>;
+				smps8 {
+					regulator-min-microvolt = <0x111700>;
+					regulator-max-microvolt = <0x157c00>;
+					phandle = <0xb6>;
+				};
+				ldo3 {
+					regulator-min-microvolt = <0x1174c0>;
+					regulator-max-microvolt = <0x132a40>;
+					phandle = <0x6d>;
+				};
+				bob {
+					regulator-min-microvolt = "", "2K";
+					regulator-max-microvolt = <0x3c6cc0>;
+					regulator-allow-bypass;
+					phandle = <0xb5>;
+				};
+				ldo1 {
+					regulator-min-microvolt = <0x18a880>;
+					regulator-max-microvolt = <0x1e4600>;
+					phandle = <0x48>;
+				};
+				ldo2 {
+					regulator-min-microvolt = <0x124f80>;
+					regulator-max-microvolt = <0x14a140>;
+					phandle = <0x49>;
+				};
+				ldo10 {
+					regulator-min-microvolt = <0x30d400>;
+					regulator-max-microvolt = <0x328980>;
+					phandle = <0x4a>;
+				};
+				ldo11 {
+					regulator-min-microvolt = <0x2d0370>;
+					regulator-max-microvolt = <0x33e140>;
+					phandle = <0xb9>;
+				};
+			};
+		};
+		interconnect@18321000 {
+			compatible = "qcom,sm7150-osm-l3", "qcom,osm-l3";
+			reg = <0x0 0x18321000 0x0 0x1400>;
+			clocks = <0x33 0x0 0x3 0x1>;
+			clock-names = "xo", "alternate";
+			#interconnect-cells = <0x1>;
+			phandle = <0x7>;
+		};
+		cpufreq@18323000 {
+			compatible = "qcom,sm7150-cpufreq-hw", "qcom,cpufreq-hw";
+			reg = <0x0 0x18323000 0x0 0x1400 0x0 0x18325800 0x0 0x1400>;
+			reg-names = "freq-domain0", "freq-domain1";
+			clocks = <0x33 0x0 0x3 0x1>;
+			clock-names = "xo", "alternate";
+			#freq-domain-cells = <0x1>;
+			#clock-cells = <0x1>;
+			phandle = <0x4>;
+		};
+		wifi@18800000 {
+			compatible = "qcom,wcn3990-wifi";
+			reg = <0x0 0x18800000 0x0 0x800000>;
+			reg-names = "membase";
+			interrupts = <0x0 0x19e 0x4 0x0 0x19f 0x4 0x0 0x1a0 0x4 0x0 0x1a1 0x4 0x0 0x1a2 0x4 0x0 0x1a3 0x4 0x0 0x1a4 0x4 0x0 0x1a5 0x4 0x0 0x1a6 0x4 0x0 0x1a7 0x4 0x0 0x1a8 0x4 0x0 0x1a9 0x4>;
+			iommus = <0x35 0x240 0x1>;
+			memory-region = <0xb7>;
+			status = "okay";
+			qcom,ath10k-calibration-variant = "EEBBK_S6";
+			vdd-0.8-cx-mx-supply = <0xb8>;
+			vdd-1.8-xo-supply = <0x48>;
+			vdd-1.3-rfa-supply = <0x49>;
+			vdd-3.3-ch0-supply = <0x4a>;
+			vdd-3.3-ch1-supply = <0xb9>;
+		};
+		pinctrl@62b52000 {
+			compatible = "qcom,sm7150-lpass-lpi-pinctrl";
+			reg = <0x0 0x62b52000 0x0 0xe000>;
+			clocks = <0xba 0x66 0x1>;
+			clock-names = "core";
+			gpio-controller;
+			#gpio-cells = <0x2>;
+			gpio-ranges = <0xbb 0x0 0x0 0xe>;
+			phandle = <0xbb>;
+			tx-swr-active-state {
+				phandle = <0xbe>;
+				clk-pins {
+					pins = "gpio0";
+					function = "swr_tx_clk";
+					drive-strength = <0x8>;
+					bias-bus-hold;
+				};
+				data1-pins {
+					pins = "gpio1";
+					function = "swr_tx_data";
+					drive-strength = <0x8>;
+					bias-bus-hold;
+				};
+				data2-pins {
+					pins = "gpio2";
+					function = "swr_tx_data";
+					drive-strength = <0x8>;
+					bias-bus-hold;
+				};
+			};
+			tx-swr-sleep-state {
+				clk-pins {
+					pins = "gpio0";
+					function = "swr_tx_clk";
+					drive-strength = <0x2>;
+					bias-bus-hold;
+				};
+				data1-pins {
+					pins = "gpio1";
+					function = "swr_tx_data";
+					drive-strength = <0x2>;
+					bias-bus-hold;
+				};
+				data2-pins {
+					pins = "gpio2";
+					function = "swr_tx_data";
+					drive-strength = <0x2>;
+					bias-bus-hold;
+				};
+			};
+			rx-swr-active-state {
+				phandle = <0xbc>;
+				clk-pins {
+					pins = "gpio3";
+					function = "swr_rx_clk";
+					drive-strength = <0x8>;
+					bias-bus-hold;
+				};
+				data-pins {
+					pins = "gpio4", "gpio5";
+					function = "swr_rx_data";
+					drive-strength = <0x8>;
+					bias-bus-hold;
+				};
+			};
+			rx-swr-sleep-state {
+				clk-pins {
+					pins = "gpio3";
+					function = "swr_rx_clk";
+					drive-strength = <0x2>;
+					bias-bus-hold;
+				};
+				data-pins {
+					pins = "gpio4", "gpio5";
+					function = "swr_rx_data";
+					drive-strength = <0x2>;
+					bias-bus-hold;
+				};
+			};
+			wcd9375-reset-active-state {
+				pins = "gpio6";
+				function = "cdc_pdm_rx";
+				drive-strength = <0x10>;
+				output-high;
+			};
+			wcd9375-reset-sleep-state {
+				pins = "gpio6";
+				function = "cdc_pdm_rx";
+				drive-strength = <0x10>;
+				bias-disable;
+				output-low;
+			};
+			dmic01-active-state {
+				clk-pins {
+					pins = "gpio8";
+					function = "dmic1_clk";
+					drive-strength = <0x8>;
+					output-high;
+				};
+				data-pins {
+					pins = "gpio9";
+					function = "dmic1_data";
+					drive-strength = <0x8>;
+					input-enable;
+				};
+			};
+			dmic01-sleep-state {
+				clk-pins {
+					pins = "gpio8";
+					function = "dmic1_clk";
+					drive-strength = <0x2>;
+					bias-disable;
+				};
+				data-pins {
+					pins = "gpio9";
+					function = "dmic1_data";
+					drive-strength = <0x2>;
+					pull-down;
+					input-enable;
+				};
+			};
+			dmic23-active-state {
+				clk-pins {
+					pins = "gpio10";
+					function = "dmic2_clk";
+					drive-strength = <0x8>;
+					output-high;
+				};
+				data-pins {
+					pins = "gpio11";
+					function = "dmic2_data";
+					drive-strength = <0x8>;
+					input-enable;
+				};
+			};
+			dmic23-sleep-state {
+				clk-pins {
+					pins = "gpio10";
+					function = "dmic2_clk";
+					drive-strength = <0x2>;
+					bias-disable;
+					output-low;
+				};
+				data-pins {
+					pins = "gpio11";
+					function = "dmic2_data";
+					drive-strength = <0x2>;
+					pull-down;
+					input-enable;
+				};
+			};
+			wcd937x-reset-gpio-state {
+				pins = "gpio6";
+				function = "gpio";
+				drive-strength = <0x10>;
+				output-high;
+				phandle = <0xe7>;
+			};
+		};
+		va-mclk-clk {
+			compatible = "fixed-clock";
+			#clock-cells = "", "", "", "";
+			clock-frequency = <0xbb8000>;
+		};
+		codec@62f20000 {
+			compatible = "qcom,sm8250-lpass-va-macro";
+			reg = <0x0 0x62f20000 0x0 0x1000>;
+			clocks = <0xba 0x39 0x1 0xba 0x66 0x1>;
+			clock-names = "mclk", "macro";
+			#clock-cells = "", "", "", "";
+			clock-output-names = "fsgen";
+			#sound-dai-cells = <0x1>;
+			phandle = <0xbd>;
+		};
+		rxmacro@62ee0000 {
+			pinctrl-names = "default";
+			pinctrl-0 = <0xbc>;
+			compatible = "qcom,sm8250-lpass-rx-macro";
+			reg = <0x0 0x62ee0000 0x0 0x1000>;
+			clocks = <0xba 0x39 0x1 0xba 0x3a 0x1 0xba 0x66 0x1 0xbd>;
+			clock-names = "mclk", "npl", "macro", "fsgen";
+			#clock-cells = "", "", "", "";
+			clock-output-names = "mclk";
+			#sound-dai-cells = <0x1>;
+			phandle = <0xbf>;
+		};
+		txmacro@62ec0000 {
+			pinctrl-names = "default";
+			pinctrl-0 = <0xbe>;
+			compatible = "qcom,sm8250-lpass-tx-macro";
+			reg = <0x0 0x62ec0000 0x0 0x1000>;
+			clocks = <0xba 0x39 0x1 0xba 0x3a 0x1 0xba 0x66 0x1 0xbd>;
+			clock-names = "mclk", "npl", "macro", "fsgen";
+			#clock-cells = "", "", "", "";
+			clock-output-names = "mclk";
+			#sound-dai-cells = <0x1>;
+			phandle = <0xc0>;
+		};
+		soundwire@62ef0000 {
+			reg = <0x0 0x62ef0000 0x0 0x2000>;
+			compatible = "qcom,soundwire-v1.5.1";
+			interrupts = <0x0 0x129 0x4>;
+			clocks = <0xbf>;
+			clock-names = "iface";
+			label = "RX";
+			qcom,din-ports = "", "", "", "";
+			qcom,dout-ports = <0x5>;
+			qcom,ports-sinterval-low = [03 1f 1f 07 00];
+			qcom,ports-offset1 = [00 00 0b 01 00];
+			qcom,ports-offset2 = [00 00 0b 00 00];
+			qcom,ports-hstart = [ff 03 ff ff ff];
+			qcom,ports-hstop = [ff 06 ff ff ff];
+			qcom,ports-word-length = [01 07 04 ff ff];
+			qcom,ports-block-pack-mode = [ff 00 01 ff ff];
+			qcom,ports-lane-control = [01 00 00 00 00];
+			qcom,ports-block-group-count = [ff ff ff ff 00];
+			#sound-dai-cells = <0x1>;
+			#address-cells = <0x2>;
+			#size-cells = "", "", "", "";
+			status = "okay";
+			phandle = <0xe4>;
+			codec@0,4 {
+				compatible = "sdw20217010a00";
+				reg = <0x0 0x4>;
+				qcom,rx-port-mapping = <0x1 0x2 0x3 0x4 0x5>;
+				phandle = <0xe9>;
+			};
+		};
+		soundwire@62ed0000 {
+			qcom,ports-lane-control = [ff 00 00 00 00];
+			reg = <0x0 0x62ed0000 0x0 0x2000>;
+			compatible = "qcom,soundwire-v1.5.1";
+			interrupts = <0x0 0x128 0x4>;
+			clocks = <0xc0>;
+			clock-names = "iface";
+			label = "TX";
+			qcom,din-ports = <0x5>;
+			qcom,dout-ports = "", "", "", "";
+			qcom,ports-sinterval-low = [ff 03 03 03 03];
+			qcom,ports-offset1 = [ff 01 02 01 00];
+			qcom,ports-offset2 = [ff 00 00 00 00];
+			qcom,ports-block-pack-mode = [ff ff ff ff ff];
+			qcom,ports-hstart = [ff ff ff ff ff];
+			qcom,ports-hstop = [ff ff ff ff ff];
+			qcom,ports-word-length = [ff ff ff ff ff];
+			qcom,ports-block-group-count = [ff ff ff ff ff];
+			#sound-dai-cells = <0x1>;
+			#address-cells = <0x2>;
+			#size-cells = "", "", "", "";
+			status = "okay";
+			phandle = <0xe2>;
+			codec@0,3 {
+				compatible = "sdw20217010a00";
+				reg = <0x0 0x3>;
+				qcom,tx-port-mapping = <0x2 0x3 0x4 0x5>;
+				phandle = <0xea>;
+			};
+		};
+	};
+	thermal-zones {
+		cpu0-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x1>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc2>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc3>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xc2>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xc3>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu1-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x2>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc4>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc5>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xc4>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xc5>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu2-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x3>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc6>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc7>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xc6>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xc7>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu3-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x4>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc8>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xc9>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xc8>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xc9>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu4-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x5>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xca>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xcb>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xca>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xcb>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu5-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x6>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xcc>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xcd>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xcc>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xcd>;
+					cooling-device = <0x1b 0xffffffff 0xffffffff 0x1c 0xffffffff 0xffffffff 0x1d 0xffffffff 0xffffffff 0x1e 0xffffffff 0xffffffff 0x1f 0xffffffff 0xffffffff 0x20 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu6-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x9>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xce>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xcf>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xce>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xcf>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu7-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0xa>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd0>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd1>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xd0>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xd1>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu8-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0xb>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd2>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd3>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xd2>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xd3>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		cpu9-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0xc>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd4>;
+				};
+				trip-point1 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd5>;
+				};
+				cpu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x3e8>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xd4>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+				map1 {
+					trip = <0xd5>;
+					cooling-device = <0x21 0xffffffff 0xffffffff 0x22 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		aoss0-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x0>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				aoss0-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		cpuss0-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x7>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				cluster0-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		cpuss1-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0x8>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				cluster0-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		gpuss0-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0xd>;
+			trips {
+				trip-point0 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd6>;
+				};
+				gpuss0-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xd6>;
+					cooling-device = <0xd7 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		gpuss1-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xc1 0xe>;
+			trips {
+				trip-point0 {
+					temperature = <0x17318>;
+					hysteresis = <0x7d0>;
+					type = "passive";
+					phandle = <0xd8>;
+				};
+				gpuss1-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+			cooling-maps {
+				map0 {
+					trip = <0xd8>;
+					cooling-device = <0xd7 0xffffffff 0xffffffff>;
+				};
+			};
+		};
+		aoss1-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x0>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				aoss1-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		cwlan-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x1>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				cwlan-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		audio-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x2>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				audio-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		ddr-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x3>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				ddr-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		q6-hvx-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x4>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				q6-hvx-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		camera-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x5>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				camera-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		mdm-core-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x6>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				mdm-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		mdm-dsp-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x7>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				mdm-dsp-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		npu-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x8>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				npu-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		video-thermal {
+			polling-delay-passive = <0xfa>;
+			thermal-sensors = <0xd9 0x9>;
+			trips {
+				trip-point0 {
+					temperature = <0x15f90>;
+					hysteresis = <0x7d0>;
+					type = "hot";
+				};
+				video-crit {
+					temperature = <0x1adb0>;
+					hysteresis = <0x7d0>;
+					type = "critical";
+				};
+			};
+		};
+		pm6150-thermal {
+			polling-delay-passive = <0x64>;
+			thermal-sensors = <0xda>;
+			trips {
+				trip0 {
+					temperature = <0x17318>;
+					hysteresis = "", "", "", "";
+					type = "passive";
+				};
+				crit {
+					temperature = <0x1c138>;
+					hysteresis = "", "", "", "";
+					type = "critical";
+				};
+			};
+		};
+		pm6150l-thermal {
+			thermal-sensors = <0xdb>;
+			trips {
+				trip0 {
+					temperature = <0x17318>;
+					hysteresis = "", "", "", "";
+					type = "passive";
+				};
+				trip1 {
+					temperature = <0x1c138>;
+					hysteresis = "", "", "", "";
+					type = "hot";
+				};
+				trip2 {
+					temperature = <0x1e848>;
+					hysteresis = "", "", "", "";
+					type = "critical";
+				};
+			};
+		};
+	};
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <0x1 0x1 0x8 0x1 0x2 0x8 0x1 0x3 0x8 0x1 0x0 0x8>;
+	};
+	vph-pwr-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "vph_pwr";
+		regulator-min-microvolt = <0x387520>;
+		regulator-max-microvolt = <0x387520>;
+		phandle = <0xb2>;
+	};
+	backlight {
+		compatible = "pwm-backlight";
+		pwms = <0xdc 0x4 0x30d40>;
+		brightness-levels = <0x0 0xff>;
+		num-interpolated-steps = <0xff>;
+		default-brightness-level = "", "", "", "";
+		enable-gpios = <0xa1 0x5 0x0>;
+		pinctrl-names = "default";
+		pinctrl-0 = <0xdd>;
+		phandle = <0xa2>;
+	};
+	battery {
+		charge-full-design-microamp-hours = <0x7a6020>;
+		phandle = <0xed>;
+		compatible = "simple-battery";
+		voltage-min-design-microvolt = <0x34a490>;
+		voltage-max-design-microvolt = <0x432380>;
+	};
+	sound {
+		compatible = "qcom,sm8250-sndcard";
+		model = "EEBBK S6";
+		audio-routing = "IN1_HPHL", "HPHL_OUT", "IN2_HPHR", "HPHR_OUT", "IN3_AUX", "AUX_OUT", "AMIC1", "MIC BIAS1", "AMIC2", "MIC BIAS2", "AMIC3", "MIC BIAS3", "TX SWR_ADC0", "ADC1_OUTPUT", "TX SWR_ADC2", "ADC2_OUTPUT";
+		pinctrl-names = "default";
+		pinctrl-0 = <0xde>;
+		mm1-dai-link {
+			link-name = "MultiMedia1";
+			cpu {
+				sound-dai = <0xdf 0x0>;
+			};
+		};
+		mm2-dai-link {
+			link-name = "MultiMedia2";
+			cpu {
+				sound-dai = <0xdf 0x1>;
+			};
+		};
+		wcd-capture-dai-link {
+			link-name = "WCD Capture";
+			cpu {
+				sound-dai = <0xe0 0x78>;
+			};
+			codec {
+				sound-dai = <0xe1 0x1 0xe2 0x0 0xc0 0x0>;
+			};
+			platform {
+				sound-dai = <0xe3>;
+			};
+		};
+		wcd-playback-dai-link {
+			link-name = "WCD Playback";
+			cpu {
+				sound-dai = <0xe0 0x71>;
+			};
+			codec {
+				sound-dai = <0xe1 0x0 0xe4 0x0 0xbf 0x0>;
+			};
+			platform {
+				sound-dai = <0xe3>;
+			};
+		};
+		aw1852-playback-dai-link {
+			link-name = "AW1852 Speakers";
+			cpu {
+				sound-dai = <0xe0 0x14>;
+			};
+			codec {
+				sound-dai = <0xe5 0xe6>;
+			};
+			platform {
+				sound-dai = <0xe3>;
+			};
+		};
+	};
+	audio-codec {
+		compatible = "qcom,wcd9375-codec";
+		pinctrl-names = "default";
+		pinctrl-0 = <0xe7>;
+		reset-gpios = <0xbb 0x6 0x1>;
+		vdd-rxtx-supply = <0x47>;
+		vdd-px-supply = <0x47>;
+		vdd-mic-bias-supply = <0xb5>;
+		vdd-buck-supply = <0xe8>;
+		qcom,micbias1-microvolt = <0x1b7740>;
+		qcom,micbias2-microvolt = <0x1b7740>;
+		qcom,micbias3-microvolt = <0x1b7740>;
+		qcom,mbhc-buttons-vthreshold-microvolt = <0x124f8 0x249f0 0x39dc8 0x7a120 0x7a120 0x7a120 0x7a120 0x7a120>;
+		qcom,mbhc-headset-vthreshold-microvolt = <0x19f0a0>;
+		qcom,mbhc-headphone-vthreshold-microvolt = <0xc350>;
+		qcom,rx-device = <0xe9>;
+		qcom,tx-device = <0xea>;
+		#sound-dai-cells = <0x1>;
+		phandle = <0xe1>;
+	};
+};

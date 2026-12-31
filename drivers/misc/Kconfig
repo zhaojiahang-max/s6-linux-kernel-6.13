@@ -651,4 +651,13 @@ source "drivers/misc/uacce/Kconfig"
 source "drivers/misc/pvpanic/Kconfig"
 source "drivers/misc/mchp_pci1xxxx/Kconfig"
 source "drivers/misc/keba/Kconfig"
+config BBK_VIB_PWM
+	bool "BBK S6 camera elevator controller"
+	depends on GPIOLIB && COMMON_CLK && PINCTRL
+	select INPUT_HALL
+	select INPUT_MXM1120_UP
+	select INPUT_MXM1120_DOWN
+	select INPUT_IST8801
+	help
+	  Drive and monitor the S6 retractable front-camera elevator.
 endmenu

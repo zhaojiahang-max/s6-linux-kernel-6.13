@@ -68,7 +68,7 @@ static const struct venus_format *
 find_format(struct venus_inst *inst, u32 pixfmt, u32 type)
 {
 	const struct venus_format *fmt = venc_formats;
-	unsigned int size = ARRAY_SIZE(venc_formats);
+	unsigned int size = IS_IRIS1(inst->core) ? VENUS_FMT_H264 + 1 : ARRAY_SIZE(venc_formats);
 	unsigned int i;
 
 	for (i = 0; i < size; i++) {
@@ -90,7 +90,7 @@ static const struct venus_format *
 find_format_by_index(struct venus_inst *inst, unsigned int index, u32 type)
 {
 	const struct venus_format *fmt = venc_formats;
-	unsigned int size = ARRAY_SIZE(venc_formats);
+	unsigned int size = IS_IRIS1(inst->core) ? VENUS_FMT_H264 + 1 : ARRAY_SIZE(venc_formats);
 	unsigned int i, k = 0;
 
 	if (index > size)
@@ -197,6 +197,10 @@ venc_try_fmt_common(struct venus_inst *inst, struct v4l2_format *f)
 	pixmp->height = clamp(pixmp->height, frame_height_min(inst),
 			      frame_height_max(inst));
 
+	if (IS_IRIS1(inst->core)) {
+		pixmp->width = min(pixmp->width, 1280U);
+		pixmp->height = min(pixmp->height, 736U);
+	}
 	pixmp->width = ALIGN(pixmp->width, 128);
 	pixmp->height = ALIGN(pixmp->height, 32);
 
@@ -288,6 +292,8 @@ static int venc_s_fmt(struct file *file, void *fh, struct v4l2_format *f)
 
 	inst->width = format.fmt.pix_mp.width;
 	inst->height = format.fmt.pix_mp.height;
+	if (IS_IRIS1(inst->core) && inst->height == 736)
+		inst->height = 720;
 
 	if (f->type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE)
 		inst->fmt_out = fmt;
@@ -417,6 +423,8 @@ static int venc_s_parm(struct file *file, void *fh, struct v4l2_streamparm *a)
 	fps = (u64)USEC_PER_SEC;
 	do_div(fps, us_per_frame);
 
+	if (IS_IRIS1(inst->core) && (!fps || fps > 30))
+		return -EINVAL;
 	inst->timeperframe = *timeperframe;
 	inst->fps = fps;
 
@@ -458,10 +466,10 @@ static int venc_enum_framesizes(struct file *file, void *fh,
 		return -EINVAL;
 
 	fsize->stepwise.min_width = frame_width_min(inst);
-	fsize->stepwise.max_width = frame_width_max(inst);
+	fsize->stepwise.max_width = IS_IRIS1(inst->core) ? 1280 : frame_width_max(inst);
 	fsize->stepwise.step_width = frame_width_step(inst);
 	fsize->stepwise.min_height = frame_height_min(inst);
-	fsize->stepwise.max_height = frame_height_max(inst);
+	fsize->stepwise.max_height = IS_IRIS1(inst->core) ? 720 : frame_height_max(inst);
 	fsize->stepwise.step_height = frame_height_step(inst);
 
 	return 0;
@@ -503,7 +511,7 @@ static int venc_enum_frameintervals(struct file *file, void *fh,
 	}
 
 	fival->stepwise.min.numerator = 1;
-	fival->stepwise.min.denominator = frate_max(inst) / framerate_factor;
+	fival->stepwise.min.denominator = IS_IRIS1(inst->core) ? 30 : frate_max(inst) / framerate_factor;
 	fival->stepwise.max.numerator = 1;
 	fival->stepwise.max.denominator = frate_min(inst) / framerate_factor;
 	fival->stepwise.step.numerator = 1;
@@ -675,6 +683,26 @@ static int venc_set_properties(struct venus_inst *inst)
 	u32 ptype, rate_control, bitrate;
 	u32 profile, level;
 	int ret;
+
+	/* Only expose the tested AVC single-route mode. The original
+	 * default VBR configuration produced a fatal CVP bus fault.
+	 */
+	if (IS_IRIS1(inst->core)) {
+		struct hfi_video_work_route wr = { .video_work_route = 1 };
+
+		if (inst->fmt_cap->pixfmt != V4L2_PIX_FMT_H264 ||
+		    !ctr->rc_enable || ctr->num_b_frames || ctr->frame_skip_mode ||
+		    ctr->bitrate_mode != V4L2_MPEG_VIDEO_BITRATE_MODE_CBR ||
+		    !inst->fps || inst->fps > 30 ||
+		    inst->width < frame_width_min(inst) || inst->width > 1280 ||
+		    inst->height < frame_height_min(inst) || inst->height > 720 ||
+		    ALIGN(inst->width, 128) != inst->out_width ||
+		    ALIGN(inst->height, 32) != inst->out_height)
+			return -EINVAL;
+		ret = hfi_session_set_property(inst, HFI_PROPERTY_PARAM_WORK_ROUTE, &wr);
+		if (ret)
+			return ret;
+	}
 
 	ret = venus_helper_set_work_mode(inst);
 	if (ret)
@@ -1276,33 +1304,40 @@ static int venc_start_streaming(struct vb2_queue *q, unsigned int count)
 	if (ret)
 		goto put_power;
 
-	ret = venc_pm_put(inst, true);
-	if (ret)
-		goto error;
+	if (!IS_IRIS1(inst->core)) {
+		ret = venc_pm_put(inst, true);
+		if (ret)
+			goto error;
+	}
 
 	ret = venc_set_properties(inst);
 	if (ret)
-		goto error;
+		goto setup_failed;
 
 	ret = venc_verify_conf(inst);
 	if (ret)
-		goto error;
+		goto setup_failed;
 
 	ret = venus_helper_set_num_bufs(inst, inst->num_input_bufs,
 					inst->num_output_bufs, 0);
 	if (ret)
-		goto error;
+		goto setup_failed;
 
 	ret = venus_helper_vb2_start_streaming(inst);
 	if (ret)
-		goto error;
+		goto setup_failed;
 
+	if (IS_IRIS1(inst->core))
+		venc_pm_put(inst, true);
 	inst->enc_state = VENUS_ENC_STATE_ENCODING;
 
 	mutex_unlock(&inst->lock);
 
 	return 0;
 
+setup_failed:
+	if (!IS_IRIS1(inst->core))
+		goto error;
 put_power:
 	venc_pm_put(inst, false);
 error:
@@ -1426,7 +1461,7 @@ static int m2m_queue_init(void *priv, struct vb2_queue *src_vq,
 	src_vq->min_queued_buffers = 1;
 	src_vq->dev = inst->core->dev;
 	src_vq->lock = &inst->ctx_q_lock;
-	if (inst->core->res->hfi_version == HFI_VERSION_1XX)
+	if (IS_IRIS1(inst->core) || inst->core->res->hfi_version == HFI_VERSION_1XX)
 		src_vq->bidirectional = 1;
 	ret = vb2_queue_init(src_vq);
 	if (ret)
@@ -1441,6 +1476,8 @@ static int m2m_queue_init(void *priv, struct vb2_queue *src_vq,
 	dst_vq->buf_struct_size = sizeof(struct venus_buffer);
 	dst_vq->allow_zero_bytesused = 1;
 	dst_vq->min_queued_buffers = 1;
+	if (IS_IRIS1(inst->core))
+		dst_vq->bidirectional = 1;
 	dst_vq->dev = inst->core->dev;
 	dst_vq->lock = &inst->ctx_q_lock;
 	return vb2_queue_init(dst_vq);
@@ -1451,9 +1488,9 @@ static void venc_inst_init(struct venus_inst *inst)
 	inst->fmt_cap = &venc_formats[VENUS_FMT_H264];
 	inst->fmt_out = &venc_formats[VENUS_FMT_NV12];
 	inst->width = 1280;
-	inst->height = ALIGN(720, 32);
+	inst->height = IS_IRIS1(inst->core) ? 720 : ALIGN(720, 32);
 	inst->out_width = 1280;
-	inst->out_height = 720;
+	inst->out_height = IS_IRIS1(inst->core) ? ALIGN(720, 32) : 720;
 	inst->fps = 15;
 	inst->timeperframe.numerator = 1;
 	inst->timeperframe.denominator = 15;
@@ -1590,7 +1627,8 @@ static int venc_probe(struct platform_device *pdev)
 	vdev->v4l2_dev = &core->v4l2_dev;
 	vdev->device_caps = V4L2_CAP_VIDEO_M2M_MPLANE | V4L2_CAP_STREAMING;
 
-	ret = video_register_device(vdev, VFL_TYPE_VIDEO, -1);
+	ret = video_register_device(vdev, VFL_TYPE_VIDEO,
+				    IS_IRIS1(core) ? 33 : -1);
 	if (ret)
 		goto err_vdev_release;
 

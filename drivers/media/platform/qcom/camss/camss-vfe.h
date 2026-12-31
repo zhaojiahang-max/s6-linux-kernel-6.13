@@ -231,6 +231,7 @@ extern const struct camss_formats vfe_formats_pix_8x16;
 extern const struct camss_formats vfe_formats_rdi_8x96;
 extern const struct camss_formats vfe_formats_pix_8x96;
 extern const struct camss_formats vfe_formats_rdi_845;
+extern const struct camss_formats vfe_formats_rdi_7150;
 extern const struct camss_formats vfe_formats_pix_845;
 
 extern const struct vfe_hw_ops vfe_ops_4_1;

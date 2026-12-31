@@ -10,6 +10,7 @@
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>
+#include <linux/property.h>
 #include <linux/regmap.h>
 #include <linux/regulator/consumer.h>
 #include <linux/slab.h>
@@ -173,6 +174,7 @@ struct pmic_typec_port {
 
 	struct regulator		*vdd_vbus;
 	bool				vbus_enabled;
+	bool				shutting_down;
 	struct mutex			vbus_lock;		/* VBUS state serialization */
 
 	int				cc;
@@ -289,7 +291,72 @@ static int qcom_pmic_typec_port_vbus_detect(struct pmic_typec_port *pmic_typec_p
 	return !!(misc & TYPEC_VBUS_DETECT);
 }
 
-static int qcom_pmic_typec_port_vbus_toggle(struct pmic_typec_port *pmic_typec_port, bool on)
+static int h130_source_sample(struct pmic_typec_port *port)
+{
+	unsigned int status, src, state, sm;
+	int ret;
+
+	ret = regmap_read(port->regmap, port->base + TYPEC_SRC_STATUS_REG, &src);
+	if (ret)
+		return ret;
+	src &= DETECTED_SRC_TYPE_MASK;
+	if (src != SRC_RD_OPEN && src != SRC_RD_RA_VCONN)
+		return -ENOTCONN;
+
+	ret = regmap_read(port->regmap, port->base + TYPEC_STATE_MACHINE_STATUS_REG,
+			  &state);
+	if (ret)
+		return ret;
+	if (!(state & TYPEC_ATTACH_DETACH_STATE))
+		return -ENOTCONN;
+	ret = regmap_read(port->regmap, port->base + TYPEC_SM_STATUS_REG, &sm);
+	if (ret)
+		return ret;
+	if (!(sm & TYPEC_SM_VBUS_VSAFE0V) || !(sm & TYPEC_SM_USBIN_LT_LV) ||
+	    (sm & TYPEC_SM_VBUS_VSAFE5V))
+		return -EBUSY;
+
+	ret = regmap_read(port->regmap, port->base + TYPEC_MISC_STATUS_REG, &status);
+	if (ret)
+		return ret;
+	if (!(status & CC_ATTACHED) || !(status & SNK_SRC_MODE) ||
+	    !(status & TYPEC_DEBOUNCE_DONE) ||
+	    (status & (TYPEC_VBUS_DETECT | TYPEC_VBUS_ERROR_STATUS)))
+		return -EBUSY;
+
+	/*
+	 * PM6150 also reports the Ra/open liquid-detection hint for a
+	 * powered cable. SMB5 cancels that test on a debounced attach.
+	 * Restrict this case to Rd/Ra, never floating Ra or debug cables.
+	 */
+	if ((status & TYPEC_WATER_DETECTION_STATUS) && src != SRC_RD_RA_VCONN)
+		return -EBUSY;
+
+	return (src << 8) | status;
+}
+
+static int h130_check_source(struct pmic_typec_port *port)
+{
+	int first, last, ret;
+
+	ret = regulator_get_current_limit(port->vdd_vbus);
+	if (ret < 0)
+		return ret;
+	if (ret != 500000)
+		return -ERANGE;
+
+	first = h130_source_sample(port);
+	if (first < 0)
+		return first;
+	usleep_range(2000, 2500);
+	last = h130_source_sample(port);
+	if (last < 0)
+		return last;
+	return first == last ? 0 : -EAGAIN;
+}
+
+static int qcom_pmic_typec_port_vbus_toggle(struct pmic_typec_port *pmic_typec_port,
+					    bool on, bool h130)
 {
 	u32 sm_stat;
 	u32 val;
@@ -314,8 +381,20 @@ static int qcom_pmic_typec_port_vbus_toggle(struct pmic_typec_port *pmic_typec_p
 				       pmic_typec_port->base + TYPEC_SM_STATUS_REG,
 				       sm_stat, sm_stat & val,
 				       100, 250000);
-	if (ret)
-		dev_warn(pmic_typec_port->dev, "vbus vsafe%dv fail\n", on ? 5 : 0);
+	if (ret) {
+		dev_warn_ratelimited(pmic_typec_port->dev, "vbus vsafe%dv fail\n", on ? 5 : 0);
+		if (on && h130) {
+			int err = regulator_disable(pmic_typec_port->vdd_vbus);
+
+			/* Keep the outstanding enable visible for detach/shutdown. */
+			if (err) {
+				pmic_typec_port->vbus_enabled = true;
+				pmic_typec_port->shutting_down = true;
+				dev_err(pmic_typec_port->dev, "VBUS rollback failed: %d\n", err);
+			}
+			return ret;
+		}
+	}
 
 	return 0;
 }
@@ -339,22 +418,58 @@ static int qcom_pmic_typec_port_set_vbus(struct tcpc_dev *tcpc, bool on, bool si
 	struct pmic_typec_port *pmic_typec_port = tcpm->pmic_typec_port;
 	int ret = 0;
 
+	if (!pmic_typec_port->vdd_vbus)
+		return on ? -EOPNOTSUPP : 0;
+
 	mutex_lock(&pmic_typec_port->vbus_lock);
+	if (on && (pmic_typec_port->shutting_down || (tcpm->board_sink && sink))) {
+		ret = -EBUSY;
+		goto done;
+	}
 	if (pmic_typec_port->vbus_enabled == on)
 		goto done;
 
-	ret = qcom_pmic_typec_port_vbus_toggle(pmic_typec_port, on);
+	if (on && tcpm->board_sink) {
+		ret = h130_check_source(pmic_typec_port);
+		if (ret) {
+			dev_warn_ratelimited(tcpm->dev, "H130 VBUS blocked: %d\n", ret);
+			goto done;
+		}
+	}
+
+	ret = qcom_pmic_typec_port_vbus_toggle(pmic_typec_port, on, !!tcpm->board_sink);
 	if (ret)
 		goto done;
 
 	pmic_typec_port->vbus_enabled = on;
-	tcpm_vbus_change(tcpm->tcpm_port);
+	if (tcpm->board_sink)
+		dev_info_ratelimited(tcpm->dev, "H130 OTG VBUS %s\n", on ? "on" : "off");
+	if (tcpm->tcpm_port)
+		tcpm_vbus_change(tcpm->tcpm_port);
 
 done:
 	dev_dbg(tcpm->dev, "set_vbus set: %d result %d\n", on, ret);
 	mutex_unlock(&pmic_typec_port->vbus_lock);
 
 	return ret;
+}
+
+void h130_otg_shutdown(struct pmic_typec *tcpm)
+{
+	struct pmic_typec_port *port = tcpm->pmic_typec_port;
+
+	if (!tcpm->board_sink || !port->vdd_vbus)
+		return;
+
+	mutex_lock(&port->vbus_lock);
+	port->shutting_down = true;
+	if (port->vbus_enabled) {
+		if (qcom_pmic_typec_port_vbus_toggle(port, false, true))
+			dev_err(tcpm->dev, "Failed to turn off OTG VBUS\n");
+		else
+			port->vbus_enabled = false;
+	}
+	mutex_unlock(&port->vbus_lock);
 }
 
 static int qcom_pmic_typec_port_get_cc(struct tcpc_dev *tcpc,
@@ -407,7 +522,9 @@ static int qcom_pmic_typec_port_get_cc(struct tcpc_dev *tcpc,
 			*cc2 = TYPEC_CC_RA;
 			break;
 		default:
-			dev_warn(dev, "unexpected src status %.2x\n", val);
+			dev_warn_ratelimited(dev, "unexpected src status %.2x\n", val);
+			if (tcpm->board_sink)
+				goto done;
 			val = TYPEC_CC_RD;
 			break;
 		}
@@ -464,6 +581,15 @@ static int qcom_pmic_typec_port_set_cc(struct tcpc_dev *tcpc,
 	unsigned int misc;
 	unsigned long flags;
 	int ret;
+
+	if (!pmic_typec_port->vdd_vbus || (tcpm->board_sink && cc == TYPEC_CC_OPEN)) {
+		if (cc != TYPEC_CC_RD && cc != TYPEC_CC_OPEN)
+			return -EOPNOTSUPP;
+		return regmap_update_bits(pmic_typec_port->regmap,
+			pmic_typec_port->base + TYPEC_MODE_CFG_REG,
+			TYPEC_TRY_MODE_MASK | TYPEC_POWER_ROLE_CMD_MASK,
+			cc == TYPEC_CC_RD ? EN_SNK_ONLY : TYPEC_DISABLE_CMD);
+	}
 
 	spin_lock_irqsave(&pmic_typec_port->lock, flags);
 
@@ -537,6 +663,9 @@ static int qcom_pmic_typec_port_set_vconn(struct tcpc_dev *tcpc, bool on)
 	unsigned int orientation, misc, mask, value;
 	unsigned long flags;
 	int ret;
+
+	if (on && !pmic_typec_port->vdd_vbus)
+		return -EOPNOTSUPP;
 
 	spin_lock_irqsave(&pmic_typec_port->lock, flags);
 
@@ -648,17 +777,20 @@ static int qcom_pmic_typec_port_start(struct pmic_typec *tcpm,
 	if (ret)
 		goto done;
 
-	ret = regmap_write(pmic_typec_port->regmap,
-			   pmic_typec_port->base + TYPEC_INTERRUPT_EN_CFG_2_REG,
-			   TYPEC_INTR_EN_CFG_2_MASK);
+	/* Keep any firmware-enabled moisture interrupt. */
+	ret = regmap_update_bits(pmic_typec_port->regmap,
+				 pmic_typec_port->base + TYPEC_INTERRUPT_EN_CFG_2_REG,
+				 TYPEC_INTR_EN_CFG_2_MASK, TYPEC_INTR_EN_CFG_2_MASK);
 	if (ret)
 		goto done;
 
-	/* start in TRY_SNK mode */
-	ret = regmap_write(pmic_typec_port->regmap,
-			   pmic_typec_port->base + TYPEC_MODE_CFG_REG, EN_TRY_SNK);
-	if (ret)
-		goto done;
+	/* Sink-only boards have already asserted Rd during probe. */
+	if (pmic_typec_port->vdd_vbus) {
+		ret = regmap_write(pmic_typec_port->regmap,
+				   pmic_typec_port->base + TYPEC_MODE_CFG_REG, EN_TRY_SNK);
+		if (ret)
+			goto done;
+	}
 
 	/* Configure VCONN for software control */
 	ret = regmap_update_bits(pmic_typec_port->regmap,
@@ -689,8 +821,10 @@ static void qcom_pmic_typec_port_stop(struct pmic_typec *tcpm)
 	struct pmic_typec_port *pmic_typec_port = tcpm->pmic_typec_port;
 	int i;
 
+	h130_otg_shutdown(tcpm);
 	for (i = 0; i < pmic_typec_port->nr_irqs; i++)
 		disable_irq(pmic_typec_port->irq_data[i].irq);
+	cancel_delayed_work_sync(&pmic_typec_port->cc_debounce_dwork);
 }
 
 int qcom_pmic_typec_port_probe(struct platform_device *pdev,
@@ -718,9 +852,21 @@ int qcom_pmic_typec_port_probe(struct platform_device *pdev,
 
 	mutex_init(&pmic_typec_port->vbus_lock);
 
-	pmic_typec_port->vdd_vbus = devm_regulator_get(dev, "vdd-vbus");
-	if (IS_ERR(pmic_typec_port->vdd_vbus))
-		return PTR_ERR(pmic_typec_port->vdd_vbus);
+	/*
+	 * H130's PD input policy also runs on dual-role ports. Only a real
+	 * boost supply permits sourcing. Older sink-only trees omit it.
+	 */
+	if (!tcpm->board_sink || device_property_present(dev, "vdd-vbus-supply")) {
+		struct regulator *vbus;
+
+		if (tcpm->board_sink)
+			vbus = devm_regulator_get_optional(dev, "vdd-vbus");
+		else
+			vbus = devm_regulator_get(dev, "vdd-vbus");
+		if (IS_ERR(vbus))
+			return dev_err_probe(dev, PTR_ERR(vbus), "VBUS supply\n");
+		pmic_typec_port->vdd_vbus = vbus;
+	}
 
 	pmic_typec_port->dev = dev;
 	pmic_typec_port->base = base;
@@ -760,7 +906,20 @@ int qcom_pmic_typec_port_probe(struct platform_device *pdev,
 	tcpm->tcpc.get_cc = qcom_pmic_typec_port_get_cc;
 	tcpm->tcpc.set_polarity = qcom_pmic_typec_port_set_polarity;
 	tcpm->tcpc.set_vconn = qcom_pmic_typec_port_set_vconn;
-	tcpm->tcpc.start_toggling = qcom_pmic_typec_port_start_toggling;
+	if (!pmic_typec_port->vdd_vbus) {
+		ret = qcom_pmic_typec_port_set_cc(&tcpm->tcpc, TYPEC_CC_RD);
+		if (ret)
+			return ret;
+	} else {
+		/* Reset the firmware's 1.5 A advertisement before DRP starts. */
+		if (tcpm->board_sink) {
+			ret = regmap_update_bits(regmap, base + TYPEC_CURRSRC_CFG_REG,
+						 TYPEC_SRC_RP_SEL_MASK, TYPEC_SRC_RP_SEL_80UA);
+			if (ret)
+				return ret;
+		}
+		tcpm->tcpc.start_toggling = qcom_pmic_typec_port_start_toggling;
+	}
 
 	tcpm->port_start = qcom_pmic_typec_port_start;
 	tcpm->port_stop = qcom_pmic_typec_port_stop;

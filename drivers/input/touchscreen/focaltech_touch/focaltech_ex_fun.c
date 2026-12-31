@@ -1049,6 +1049,11 @@ static ssize_t fts_dumpreg_show(
     u8 val = 0;
     struct input_dev *input_dev = fts_data->input_dev;
 
+    mutex_lock(&fts_data->state_lock);
+    if (fts_data->suspended) {
+        mutex_unlock(&fts_data->state_lock);
+        return -EHOSTDOWN;
+    }
     mutex_lock(&input_dev->mutex);
 #if FTS_ESDCHECK_EN
     fts_esdcheck_proc_busy(1);
@@ -1087,6 +1092,7 @@ static ssize_t fts_dumpreg_show(
 #endif
 
     mutex_unlock(&input_dev->mutex);
+    mutex_unlock(&fts_data->state_lock);
 
     return count;
 }
