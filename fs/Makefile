@@ -17,6 +17,16 @@ obj-y :=	open.o read_write.o file_table.o super.o \
 		fs_types.o fs_context.o fs_parser.o fsopen.o init.o \
 		kernel_read_file.o mnt_idmapping.o remap_range.o pidfs.o
 
+obj-$(CONFIG_KSU_SUSFS) += susfs.o
+
+# Match KernelSU's optional preinit runner selection for the direct exec hooks.
+# KSU_NO_PREINIT is otherwise local to drivers/kernelsu's compiler flags.
+ifeq ($(CONFIG_KSU_SUSFS),y)
+ifeq ($(wildcard $(objtree)/usr/include/linux/unistd.h),)
+CFLAGS_exec.o += -DKSU_NO_PREINIT
+endif
+endif
+
 obj-$(CONFIG_BUFFER_HEAD)	+= buffer.o mpage.o
 obj-$(CONFIG_PROC_FS)		+= proc_namespace.o
 obj-$(CONFIG_LEGACY_DIRECT_IO)	+= direct-io.o

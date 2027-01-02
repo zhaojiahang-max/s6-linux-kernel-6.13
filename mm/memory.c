@@ -76,6 +76,9 @@
 #include <linux/ptrace.h>
 #include <linux/vmalloc.h>
 #include <linux/sched/sysctl.h>
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+#include <linux/susfs_def.h>
+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MAP
 
 #include <trace/events/kmem.h>
 
@@ -6625,8 +6628,15 @@ static int __access_remote_vm(struct mm_struct *mm, unsigned long addr,
 		int bytes, offset;
 		void *maddr;
 		struct vm_area_struct *vma = NULL;
-		struct page *page = get_user_page_vma_remote(mm, addr,
-							     gup_flags, &vma);
+		struct page *page;
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+		/* mmap_lock is held; reject hidden mappings before taking a page ref. */
+		vma = vma_lookup(mm, addr);
+		if (vma && vma->vm_file &&
+		    SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file)))
+			break;
+#endif
+		page = get_user_page_vma_remote(mm, addr, gup_flags, &vma);
 
 		if (IS_ERR(page)) {
 			/* We might need to expand the stack to access it */
